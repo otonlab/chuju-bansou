@@ -1,0 +1,3127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>中受伴走｜成績管理</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="中受伴走">
+<meta name="theme-color" content="#db2777">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    background: #f8fafc; color: #1e293b;
+    display: flex; flex-direction: column;
+    padding-top: env(safe-area-inset-top);
+  }
+  header {
+    background: #db2777; color: #fff;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    margin-top: calc(-1 * env(safe-area-inset-top));
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  header .backLink {
+    color: #fbcfe8; font-size: 12px; font-weight: 700; text-decoration: none;
+    padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.12); white-space: nowrap;
+  }
+  header .titleWrap { text-align: center; line-height: 1.25; }
+  header .titleWrap .t1 { font-size: 17px; font-weight: 800; }
+  header .titleWrap .t2 { font-size: 10px; font-weight: 700; color: #fbcfe8; letter-spacing: .1em; }
+  header .spacer { width: 74px; }
+  .childSel { font-size: 12px; font-weight: 800; color: #db2777; background: #fff; border: 1.5px solid #f9a8d4; border-radius: 8px; padding: 5px 6px; max-width: 92px; }
+
+  #topBar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px; background: #fff; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;
+    flex-wrap: wrap;   /* 狭い画面ではタブを2段以上に折り返す（画面外に消えないように） */
+  }
+  #topBar > * { flex-shrink: 0; }
+  .tab {
+    border: none; background: #f1f5f9; color: #64748b; font-size: 13px; font-weight: 800;
+    padding: 8px 12px; border-radius: 10px; cursor: pointer; white-space: nowrap;
+  }
+  .tab.on { background: #db2777; color: #fff; }
+  .grow { flex: 1; }
+
+  main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px 130px; }
+
+  .graphCard {
+    background: #fff; border: 1.5px solid #e2e8f0; border-radius: 14px;
+    padding: 12px 8px 6px; margin-bottom: 12px;
+  }
+  .graphCard h3 { font-size: 12px; font-weight: 800; color: #db2777; margin: 0 6px 4px; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; padding: 4px 6px 6px; }
+  .legend span { font-size: 10px; font-weight: 800; display: flex; align-items: center; gap: 4px; color: #64748b; }
+  .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+  .gToggle { display: flex; gap: 6px; margin: 2px 2px 8px; }
+  .gBtn { border: none; background: #f1f5f9; color: #64748b; font-size: 12px; font-weight: 800; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+  .gBtn.on { background: #db2777; color: #fff; }
+  .chartCard { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 12px 8px 8px; margin-bottom: 12px; }
+  .chartCard h3 { font-size: 12px; font-weight: 800; color: #db2777; margin: 0 6px 4px; }
+  .chSvgWrap { overflow: hidden; touch-action: none; }
+  .chCtrl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 4px 6px 2px; }
+  .chLegend { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chChk { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; color: #475569; background: #f1f5f9; border-radius: 999px; padding: 4px 9px; cursor: pointer; user-select: none; }
+  .chChk i { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+  .chChk.off { opacity: .4; text-decoration: line-through; }
+  .chReset { border: none; background: #fce7f3; color: #db2777; font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 999px; cursor: pointer; }
+  .chHint { font-size: 10px; color: #94a3b8; margin: 4px 6px 0; }
+  html.otonDark .chartCard { background: #0f1930; border-color: #26365d; }
+  html.otonDark .chChk { background: #1a2a4f; color: #93a7cd; }
+  html.otonDark .chReset { background: #3b1d33; }
+  .rankRow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 2px 12px; font-size: 11px; color: #94a3b8; font-weight: 700; }
+  .rankChip { border: none; background: #fce7f3; color: #db2777; font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 999px; cursor: pointer; }
+  .rankChip.add { background: #f1f5f9; color: #64748b; }
+
+  .secLabel { font-size: 12px; font-weight: 800; color: #94a3b8; margin: 14px 2px 8px; }
+  .secLabel.withDel { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .secDel { border: none; background: #fee2e2; color: #dc2626; font-size: 10.5px; font-weight: 800; padding: 4px 9px; border-radius: 999px; cursor: pointer; flex-shrink: 0; }
+  .rowCard {
+    display: flex; align-items: center; gap: 10px;
+    background: #fff; border: 1.5px solid #e2e8f0; border-radius: 12px;
+    padding: 11px 12px; margin-bottom: 8px; cursor: pointer;
+  }
+  .rowCard .bar { width: 5px; height: 36px; border-radius: 3px; flex-shrink: 0; background: #db2777; }
+  .rowCard .dt { flex: 1; min-width: 0; }
+  .rowCard .dt .n { font-size: 14px; font-weight: 800; }
+  .rowCard .dt .s { font-size: 11px; color: #94a3b8; font-weight: 700; margin-top: 2px; }
+  .rowCard .big { font-size: 17px; font-weight: 800; color: #db2777; flex-shrink: 0; }
+  .rowCard .arrow { color: #cbd5e1; font-weight: 800; }
+  .emptyMsg { text-align: center; color: #94a3b8; font-size: 13px; padding: 30px 10px; line-height: 1.9; }
+  .abLine { font-size: 12.5px; font-weight: 700; color: #64748b; margin: 5px 0; line-height: 1.5; }
+  .abLine.good { color: #059669; }
+  .abLine.bad { color: #dc2626; }
+  .abLine.ok { color: #94a3b8; }
+
+  .testLine {
+    display: flex; align-items: center; gap: 8px;
+    background: #fff; border: 1.5px solid #e2e8f0; border-radius: 10px;
+    padding: 9px 12px; margin-bottom: 6px; cursor: pointer; font-weight: 800;
+  }
+  .testLine .d { font-size: 11px; color: #94a3b8; width: 44px; flex-shrink: 0; }
+  .testLine .sj { font-size: 13px; flex: 1; }
+  .testLine .no { font-size: 11px; color: #94a3b8; }
+  .testLine .sc { font-size: 15px; color: #0d9488; min-width: 52px; text-align: right; }
+  /* クラス平均（取り込んだテストだけ表示） */
+  .testLine .av { font-size: 10.5px; color: #94a3b8; min-width: 48px; text-align: right; line-height: 1.35; }
+  .testLine .av b { display: block; font-size: 12px; }
+  .testLine .av.up b { color: #059669; }
+  .testLine .av.dn b { color: #f97316; }
+
+  #fab {
+    position: fixed; right: 18px; bottom: calc(24px + env(safe-area-inset-bottom));
+    width: 58px; height: 58px; border-radius: 50%;
+    border: none; background: #db2777; color: #fff; font-size: 28px; font-weight: 800;
+    box-shadow: 0 6px 18px rgba(219,39,119,.4); cursor: pointer; z-index: 5;
+  }
+  #fab:active { transform: scale(.94); }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(30,41,59,.45);
+    display: none; align-items: flex-end; justify-content: center; z-index: 30;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    background: #fff; width: 100%; max-width: 480px; max-height: 85vh;
+    border-radius: 20px 20px 0 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+  }
+  .sheetHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .sheetHead h2 { font-size: 15px; font-weight: 800; }
+  .closeBtn {
+    border: none; background: #f1f5f9; color: #64748b; font-size: 14px; font-weight: 800;
+    width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  }
+  .fLabel { font-size: 12px; font-weight: 800; color: #64748b; margin: 12px 2px 5px; }
+  .fInput {
+    width: 100%; padding: 11px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+    font-size: 15px; font-family: inherit; background: #fff; color: inherit;
+  }
+  .fRow { display: flex; gap: 8px; }
+  .fRow > * { flex: 1; }
+  .subjHead { font-size: 12px; font-weight: 800; color: #db2777; margin: 14px 2px 2px; border-top: 1px solid #f1f5f9; padding-top: 12px; }
+  .sheetBtns { display: flex; gap: 10px; margin-top: 16px; }
+  .btn { flex: 1; padding: 13px; border: none; border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; }
+  .btnPink { background: #db2777; color: #fff; }
+  .btnGray { background: #e2e8f0; color: #475569; }
+  .btnDanger { background: #fee2e2; color: #dc2626; }
+  .kv { display: flex; justify-content: space-between; padding: 8px 2px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+  .kv .k { color: #64748b; font-weight: 700; }
+  .kv .v { font-weight: 800; }
+
+  #pasteBtn {
+    border: 1.5px dashed #db2777; background: #fdf2f8; color: #db2777;
+    font-size: 12px; font-weight: 800; padding: 7px 10px; border-radius: 10px;
+    cursor: pointer; white-space: nowrap;
+  }
+  /* 貼り付け取り込みが本命なので実線で目立たせる */
+  #pasteBtn { border-style: solid; background: #db2777; color: #fff; }
+  .aiNote { font-size: 11px; color: #94a3b8; font-weight: 700; line-height: 1.7; margin: 10px 2px 0; }
+
+  /* ── 成績表の貼り付け取り込み ── */
+  .pStep { font-size: 12.5px; font-weight: 700; line-height: 1.7; margin: 5px 2px; }
+  .pBox {
+    width: 100%; height: 110px; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+    font-size: 12px; font-family: inherit; box-sizing: border-box; background: #fff; color: inherit;
+  }
+  .pNote { font-size: 12px; font-weight: 700; color: #64748b; line-height: 1.7; margin: 8px 2px; }
+  .pNote.ok { color: #16a34a; }
+  .pNote.ng { color: #ef4444; }
+  .pvHead { font-size: 12px; font-weight: 800; color: #db2777; margin: 14px 2px 6px; border-top: 1px solid #f1f5f9; padding-top: 12px; }
+  .pvGrid { display: grid; grid-template-columns: 56px 1fr 52px 1fr 1fr; gap: 4px; align-items: center; }
+  .pvGrid .pvTh { font-size: 10px; font-weight: 800; color: #94a3b8; text-align: center; }
+  .pvIn {
+    width: 100%; padding: 6px 4px; border: 1.5px solid #cbd5e1; border-radius: 8px;
+    font-size: 13px; font-family: inherit; text-align: center; background: #fff; color: inherit; box-sizing: border-box;
+  }
+  .pvIn.miss { border-color: #f59e0b; background: #fffbeb; }
+  .pvK { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; background: #fff; }
+  .pvK .m { font-size: 12.5px; font-weight: 800; }
+  .pvK .m span { color: #94a3b8; font-size: 11px; margin-left: 6px; }
+  .pvK .s { font-size: 11.5px; color: #64748b; font-weight: 700; line-height: 1.7; margin-top: 3px; }
+</style>
+<link rel="stylesheet" href="dark.css">
+<script>if(localStorage.getItem('okan_theme')==='dark'){document.documentElement.classList.add('otonDark');var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content='#101c38';}</script>
+</head>
+<body>
+<header>
+  <a class="backLink" href="./">← ホーム</a>
+  <div class="titleWrap"><div class="t1">成績管理</div><div class="t2">テストのきろく</div></div>
+  <select id="childSel" class="childSel" style="display:none"></select>
+</header>
+
+<div id="topBar">
+  <button id="pasteBtn">📋 貼り付け取り込み</button>
+  <button class="tab on" data-tab="ab">⚖️クラス替え</button>
+  <button class="tab" data-tab="kokai">公開</button>
+  <button class="tab" data-tab="fukushu">復習テスト</button>
+  <button class="tab" data-tab="saire">最レ算数</button>
+  <button class="tab" data-tab="saikoku">最レ国語</button>
+  <button class="tab" data-tab="nadago">灘合</button>
+  <button class="tab" data-tab="koushuu">講習</button>
+  <button class="tab" data-tab="mosi">模試</button>
+</div>
+
+<main>
+  <div id="view"></div>
+</main>
+
+<button id="fab">＋</button>
+
+<!-- 公開テスト入力 -->
+<div class="overlay" id="kokaiSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="kokaiTitle">公開学力テストを記録</h2><button class="closeBtn" data-close>✕</button></div>
+    <div class="fRow">
+      <div><p class="fLabel">実施月</p><input class="fInput" type="month" id="kYm"></div>
+      <div><p class="fLabel">教室・クラス（例：○○V1）</p><input class="fInput" id="kClass" autocomplete="off"></div>
+    </div>
+    <p class="subjHead">国語</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="kKokuDev"></div>
+      <div><p class="fLabel">得点</p><input class="fInput" type="number" id="kKokuScore"></div>
+      <div><p class="fLabel">順位</p><input class="fInput" type="number" id="kKokuRank"></div>
+    </div>
+    <p class="subjHead">算数</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="kSanDev"></div>
+      <div><p class="fLabel">得点</p><input class="fInput" type="number" id="kSanScore"></div>
+      <div><p class="fLabel">順位</p><input class="fInput" type="number" id="kSanRank"></div>
+    </div>
+    <p class="subjHead">理科</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="kRiDev"></div>
+      <div><p class="fLabel">得点</p><input class="fInput" type="number" id="kRiScore"></div>
+      <div><p class="fLabel">順位</p><input class="fInput" type="number" id="kRiRank"></div>
+    </div>
+    <div id="shaFields">
+      <p class="subjHead">社会</p>
+      <div class="fRow">
+        <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="kShaDev"></div>
+        <div><p class="fLabel">得点</p><input class="fInput" type="number" id="kShaScore"></div>
+        <div><p class="fLabel">順位</p><input class="fInput" type="number" id="kShaRank"></div>
+      </div>
+      <p class="subjHead">4科</p>
+      <div class="fRow">
+        <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="k4Dev"></div>
+        <div><p class="fLabel">順位（例：45/1600）</p><input class="fInput" id="k4Rank" autocomplete="off"></div>
+      </div>
+    </div>
+    <p class="subjHead">3科</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="k3Dev"></div>
+      <div><p class="fLabel">順位（例：30/3000）</p><input class="fInput" id="k3Rank" autocomplete="off"></div>
+    </div>
+    <p class="subjHead">2科</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="k2Dev"></div>
+      <div><p class="fLabel">順位（例：150/3000）</p><input class="fInput" id="k2Rank" autocomplete="off"></div>
+    </div>
+    <p class="subjHead">国語記述（あれば）</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="kKijDev"></div>
+      <div><p class="fLabel">得点</p><input class="fInput" type="number" id="kKijScore"></div>
+    </div>
+    <div class="sheetBtns">
+      <button class="btn btnDanger" id="kokaiDelete" style="display:none">削除</button>
+      <button class="btn btnPink" id="kokaiSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 復習テスト入力 -->
+<div class="overlay" id="fukuSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="fukuTitle">復習テストを記録</h2><button class="closeBtn" data-close>✕</button></div>
+    <div class="fRow">
+      <div><p class="fLabel">日付</p><input class="fInput" type="date" id="fDate"></div>
+      <div><p class="fLabel">科目</p>
+        <select class="fInput" id="fSubj"><option>国語</option><option>算数</option><option>理科</option><option>社会</option></select>
+      </div>
+    </div>
+    <div class="fRow">
+      <div><p class="fLabel">テストNo.</p><input class="fInput" type="number" id="fNo"></div>
+      <div><p class="fLabel">点数（100点満点）</p><input class="fInput" type="number" id="fScore"></div>
+    </div>
+    <div class="sheetBtns">
+      <button class="btn btnDanger" id="fukuDelete" style="display:none">削除</button>
+      <button class="btn btnPink" id="fukuSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 最レ算数入力 -->
+<div class="overlay" id="saireSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="saireTitle">最レ算数を記録</h2><button class="closeBtn" data-close>✕</button></div>
+    <div class="fRow">
+      <div><p class="fLabel">日付</p><input class="fInput" type="date" id="sDate"></div>
+      <div><p class="fLabel">テストNo.</p><input class="fInput" type="number" id="sNo"></div>
+    </div>
+    <div class="fRow">
+      <div><p class="fLabel">計算（80点満点）</p><input class="fInput" type="number" id="sKeisan"></div>
+      <div><p class="fLabel">復習（120点満点）</p><input class="fInput" type="number" id="sFukushu"></div>
+    </div>
+    <div class="sheetBtns">
+      <button class="btn btnDanger" id="saireDelete" style="display:none">削除</button>
+      <button class="btn btnPink" id="saireSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 最レ国語入力 -->
+<div class="overlay" id="saikokuSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="saikokuTitle">最レ国語を記録</h2><button class="closeBtn" data-close>✕</button></div>
+    <div class="fRow">
+      <div><p class="fLabel">日付</p><input class="fInput" type="date" id="kkDate"></div>
+      <div><p class="fLabel">テストNo.</p><input class="fInput" type="number" id="kkNo"></div>
+    </div>
+    <div class="fRow">
+      <div><p class="fLabel">復習テスト（100点満点）</p><input class="fInput" type="number" id="kkScore"></div>
+    </div>
+    <div class="sheetBtns">
+      <button class="btn btnDanger" id="saikokuDelete" style="display:none">削除</button>
+      <button class="btn btnPink" id="saikokuSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 灘合入力 -->
+<div class="overlay" id="nadaSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="nadaTitle">灘合を記録</h2><button class="closeBtn" data-close>✕</button></div>
+    <div class="fRow">
+      <div><p class="fLabel">日付</p><input class="fInput" type="date" id="nDate"></div>
+      <div><p class="fLabel">テストNo.</p><input class="fInput" type="number" id="nNo"></div>
+    </div>
+    <div class="fRow">
+      <div><p class="fLabel">国語</p><input class="fInput" type="number" id="nKoku"></div>
+      <div><p class="fLabel">算数</p><input class="fInput" type="number" id="nSan"></div>
+      <div><p class="fLabel">理科</p><input class="fInput" type="number" id="nRi"></div>
+    </div>
+    <div class="fRow">
+      <div><p class="fLabel">国語 順位</p><input class="fInput" type="number" id="nKokuRank"></div>
+      <div><p class="fLabel">算数 順位</p><input class="fInput" type="number" id="nSanRank"></div>
+      <div><p class="fLabel">理科 順位</p><input class="fInput" type="number" id="nRiRank"></div>
+    </div>
+    <div class="sheetBtns">
+      <button class="btn btnDanger" id="nadaDelete" style="display:none">削除</button>
+      <button class="btn btnPink" id="nadaSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- クラス内順位入力（A表・講座別） -->
+<div class="overlay" id="atotalSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="atotalTitle">クラス内順位を記録</h2><button class="closeBtn" data-close>✕</button></div>
+    <div class="fRow">
+      <div><p class="fLabel">月度</p><input class="fInput" type="month" id="aYm"></div>
+      <div><p class="fLabel">講座</p>
+        <select class="fInput" id="aCourse"><option>マスター</option><option>最レ算数</option><option>最レ国語</option><option>灘合</option><option>春期講習</option><option>夏期講習</option><option>冬期講習</option></select>
+      </div>
+    </div>
+    <div class="fRow">
+      <div><p class="fLabel">クラス内順位（A表個人票より）</p><input class="fInput" type="number" id="aRank"></div>
+    </div>
+    <p style="font-size:10.5px;color:#94a3b8;line-height:1.7;margin:4px 2px">総合点（復テ平均＋公開）は記録済みのテストから自動計算されます。クラス内順位だけはA表個人票にしか載っていないので、ここで記録してください。</p>
+    <div class="sheetBtns">
+      <button class="btn btnDanger" id="atotalDelete" style="display:none">削除</button>
+      <button class="btn btnPink" id="atotalSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 公開テスト詳細 -->
+<div class="overlay" id="detSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="detTitle"></h2><button class="closeBtn" data-close>✕</button></div>
+    <div id="detBody"></div>
+    <div class="sheetBtns">
+      <button class="btn btnGray" id="detEdit">編集する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 講習会のテスト入力 -->
+<div class="overlay" id="kouSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="kouTitle">講習のテストを記録</h2><button class="closeBtn" data-close>✕</button></div>
+    <div class="fRow">
+      <div><p class="fLabel">日付</p><input class="fInput" type="date" id="kDate2"></div>
+      <div><p class="fLabel">講習</p>
+        <select class="fInput" id="kTerm"><option>春期講習</option><option>夏期講習</option><option>冬期講習</option></select>
+      </div>
+    </div>
+    <div class="fRow">
+      <div><p class="fLabel">科目</p>
+        <select class="fInput" id="kSubj2"><option>国語</option><option>算数</option><option>理科</option><option>社会</option></select>
+      </div>
+      <div><p class="fLabel">テストNo.（実力テストは空）</p><input class="fInput" type="number" id="kNo2"></div>
+    </div>
+    <div class="fRow">
+      <div><p class="fLabel">点数</p><input class="fInput" type="number" id="kScore2"></div>
+      <div><p class="fLabel">クラス平均</p><input class="fInput" type="number" step="0.1" id="kAvg2"></div>
+    </div>
+    <div class="sheetBtns">
+      <button class="btn btnDanger" id="kouDelete" style="display:none">削除</button>
+      <button class="btn btnPink" id="kouSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模試（判定テスト・各種模試）入力 -->
+<div class="overlay" id="mosiSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="mosiTitle">模試を記録</h2><button class="closeBtn" data-close>✕</button></div>
+    <div class="fRow">
+      <div><p class="fLabel">実施日</p><input class="fInput" type="date" id="mDate"></div>
+      <div><p class="fLabel">テスト名</p><input class="fInput" id="mName" placeholder="志望校判定模試"></div>
+    </div>
+    <p class="pNote">偏差値が出る模試は偏差値と得点を、得点と順位だけの模試は得点と順位を入れてください。空欄のままでOKです。</p>
+    <p class="subjHead">国語</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="mKokuDev"></div>
+      <div><p class="fLabel">得点</p><input class="fInput" type="number" id="mKokuScore"></div>
+      <div><p class="fLabel">順位</p><input class="fInput" type="number" id="mKokuRank"></div>
+    </div>
+    <p class="subjHead">算数</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="mSanDev"></div>
+      <div><p class="fLabel">得点</p><input class="fInput" type="number" id="mSanScore"></div>
+      <div><p class="fLabel">順位</p><input class="fInput" type="number" id="mSanRank"></div>
+    </div>
+    <p class="subjHead">理科</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="mRiDev"></div>
+      <div><p class="fLabel">得点</p><input class="fInput" type="number" id="mRiScore"></div>
+      <div><p class="fLabel">順位</p><input class="fInput" type="number" id="mRiRank"></div>
+    </div>
+    <p class="subjHead">社会</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="mShaDev"></div>
+      <div><p class="fLabel">得点</p><input class="fInput" type="number" id="mShaScore"></div>
+      <div><p class="fLabel">順位</p><input class="fInput" type="number" id="mShaRank"></div>
+    </div>
+    <p class="subjHead">2科</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="m2Dev"></div>
+      <div><p class="fLabel">合計点</p><input class="fInput" type="number" id="m2Score"></div>
+      <div><p class="fLabel">順位（例：150/2500）</p><input class="fInput" id="m2Rank" autocomplete="off"></div>
+    </div>
+    <p class="subjHead">3科</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="m3Dev"></div>
+      <div><p class="fLabel">合計点</p><input class="fInput" type="number" id="m3Score"></div>
+      <div><p class="fLabel">順位（例：120/2500）</p><input class="fInput" id="m3Rank" autocomplete="off"></div>
+    </div>
+    <p class="subjHead">4科</p>
+    <div class="fRow">
+      <div><p class="fLabel">偏差値</p><input class="fInput" type="number" step="0.1" id="m4Dev"></div>
+      <div><p class="fLabel">合計点</p><input class="fInput" type="number" id="m4Score"></div>
+      <div><p class="fLabel">順位</p><input class="fInput" id="m4Rank" autocomplete="off"></div>
+    </div>
+    <div class="sheetBtns">
+      <button class="btn btnDanger" id="mosiDelete" style="display:none">削除</button>
+      <button class="btn btnPink" id="mosiSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 成績表を貼り付けて取り込む（AIを使わず、貼られた文字だけを解析する） -->
+<div class="overlay" id="pasteSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2>📋 成績表を貼り付けて取り込む</h2><button class="closeBtn" data-close>✕</button></div>
+    <p class="pStep">① 浜学園マイページを開いて、成績表を表示する</p>
+    <p class="pStep">② 表をドラッグして選択 → <b>Ctrl＋C</b>（スマホは長押し→コピー）</p>
+    <p class="pStep">③ 下の枠に貼り付けて「解析する」</p>
+    <p class="pNote">右クリックが効かないページでも <b>Ctrl＋C</b> なら大体コピーできます。うまく選べなければ <b>Ctrl＋A →  Ctrl＋C</b> でページごとコピーして、そのまま貼ってOK（必要な所だけ拾います）。</p>
+    <textarea class="pBox" id="pasteBox" placeholder="ここに成績表を貼り付け"></textarea>
+    <div class="sheetBtns"><button class="btn btnPink" id="pasteParse">解析する</button></div>
+    <p class="pNote" id="pasteStatus">アプリが浜学園にログインすることはありません。貼り付けた文字だけを読み取ります。</p>
+
+    <div id="pastePrev" style="display:none">
+      <p class="pvHead" id="pvTitle">読み取った内容（直せます）</p>
+      <div class="fRow">
+        <div><p class="fLabel">種類</p>
+          <select class="fInput" id="pvType">
+            <option value="kojinA">マスター個人票（A）</option>
+            <option value="saireA">最レ算数 個人票（A）</option>
+            <option value="saikokuA">最レ国語 個人票（A）</option>
+            <option value="nadaA">灘中合格特訓 個人票（A）</option>
+            <option value="koushuu">講習会 個人票</option>
+            <option value="sokuho">復習テストの速報（一覧結果）</option>
+            <option value="kokai">公開学力テスト</option>
+          </select>
+        </div>
+        <div id="pvYearWrap"><p class="fLabel">年</p><input class="fInput" type="number" id="pvYear"></div>
+      </div>
+      <p class="pNote ng" id="pvYearWarn" style="display:none">⚠️ この個人票には年が印字されておらず、学年からも判断できなかったため、正確な年度が分かりません。まちがっていないか確認してください。</p>
+
+      <!-- マスター個人票（A）のとき -->
+      <div id="pvKojin">
+        <div class="fRow" id="pvYmRow">
+          <div><p class="fLabel">月度</p><input class="fInput" id="pvYm" placeholder="7"></div>
+          <div><p class="fLabel">コース</p><input class="fInput" id="pvCourse" value="マスター"></div>
+        </div>
+        <div id="pvTermRow" style="display:none">
+          <p class="fLabel">講習</p><input class="fInput" id="pvTerm" placeholder="春期講習">
+          <p class="pNote">この表には年が入っていないので、上の「年」を確かめてください（浜学園の年度は2月はじまり。春期＝その年の3〜4月、冬期＝12月〜翌1月）。</p>
+        </div>
+
+        <p class="pvHead" id="pvTestsHead">復習テスト</p>
+        <p class="pNote" id="pvNoNote" style="display:none">No.が空の行は、講習のはじめにやる実力テストです（そのままでOK）。</p>
+        <div class="pvGrid" id="pvTests"></div>
+
+        <p class="pvHead">この月度のまとめ</p>
+        <div class="fRow">
+          <div><p class="fLabel" id="pvFukuLabel">復テ平均</p><input class="fInput" type="number" step="0.1" id="pvFuku"></div>
+          <div id="pvKokaiBox"><p class="fLabel" id="pvKokaiLabel">公開平均</p><input class="fInput" type="number" step="0.1" id="pvKokai"></div>
+        </div>
+        <div class="fRow">
+          <div id="pvTotalBox"><p class="fLabel" id="pvTotalLabel">総計（200点満点）</p><input class="fInput" type="number" step="0.1" id="pvTotal"></div>
+          <div><p class="fLabel">クラス内順位</p><input class="fInput" type="number" id="pvRank"></div>
+        </div>
+      </div>
+
+      <!-- 公開学力テストのとき（月がたくさん並ぶので確認用の一覧） -->
+      <div id="pvKokaiWrap">
+        <div id="pvKWrap">
+          <p class="pvHead">公開学力テスト</p>
+          <div id="pvKList"></div>
+        </div>
+        <div id="pvMWrap" style="display:none">
+          <p class="pvHead">判定テスト・各種模試</p>
+          <div id="pvMList"></div>
+        </div>
+      </div>
+
+      <!-- 復習テストの速報のとき -->
+      <div id="pvSokWrap" style="display:none">
+        <div id="pvSokYmF"><p class="fLabel">新しい回を入れる月度（マスター復習テスト）</p><input class="fInput" id="pvSokYmFv" placeholder="2026-08"></div>
+        <div id="pvSokYmS"><p class="fLabel">新しい回を入れる月度（最レ算数）</p><input class="fInput" id="pvSokYmSv" placeholder="2026-08"></div>
+        <div id="pvSokYmK"><p class="fLabel">新しい回を入れる月度（最レ国語）</p><input class="fInput" id="pvSokYmKv" placeholder="2026-07"></div>
+        <div id="pvSokList"></div>
+      </div>
+
+      <div class="sheetBtns"><button class="btn btnPink" id="pasteImport">この内容で取り込む</button></div>
+      <p class="aiNote">同じテスト・同じ月度は上書きされます。何度取り込んでも重複しません。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+const $ = id => document.getElementById(id);
+// お子さん（兄弟）ごとの成績管理。名前や並び順ではなく、お子さんに振った固定のIDに紐づける
+// （index.html の設定画面と同じ規則。削除・並び替えで持ち主がズレないようにするため）。
+function childrenV2() {
+  let v; try { v = JSON.parse(localStorage.getItem('okan_children_v2')); } catch (e) { }
+  if (Array.isArray(v)) return v;
+  // v2未保存の古いデータからの移行（index.html の readChildrenV2 と同じ規則）
+  let names = []; try { names = JSON.parse(localStorage.getItem('okan_children')) || []; } catch (e) { }
+  let meta = {}; try { meta = JSON.parse(localStorage.getItem('okan_child_meta')) || {}; } catch (e) { }
+  let courses = null; try { courses = JSON.parse(localStorage.getItem('okan_courses')); } catch (e) { }
+  const gS = localStorage.getItem('okan_goal_school') || '', gD = localStorage.getItem('okan_goal_dev') || '';
+  return names.map((n, i) => ({
+    name: n, grade: (meta[n] && meta[n].grade) || '', cls: (meta[n] && meta[n].cls) || '', curr: (meta[n] && meta[n].curr) || '',
+    goalSchool: i === 0 ? gS : '', goalDev: i === 0 ? gD : '', courses: (i === 0 && courses) ? courses : {}
+  }));
+}
+function writeChildrenV2raw(arr) { localStorage.setItem('okan_children_v2', JSON.stringify(arr)); }
+function ensureChildIds() {
+  const arr = childrenV2();
+  let changed = false;
+  arr.forEach(c => { if (!c.id) { c.id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); changed = true; } });
+  if (changed) writeChildrenV2raw(arr);
+  return arr;
+}
+(function migrateSeisekiToIds() {
+  if (localStorage.getItem('okan_seiseki_id_migrated_v1')) return;
+  const arr = ensureChildIds();
+  arr.forEach((c, i) => {
+    const idKey = 'okan_seiseki_id__' + c.id;
+    if (localStorage.getItem(idKey) != null) return;
+    let src = localStorage.getItem('okan_seiseki_v1__' + c.name);
+    if (src == null && i === 0) src = localStorage.getItem('okan_seiseki_v1');   // 旧仕様：一番上の子だけが無印キー
+    if (src != null) localStorage.setItem(idKey, src);
+  });
+  localStorage.setItem('okan_seiseki_id_migrated_v1', '1');
+})();
+// お子さんを登録する前に記録した成績（無印キー）を、1人目のお子さんに引き継ぐ（毎回確認）
+function adoptUnassignedSeiseki() {
+  const raw = localStorage.getItem('okan_seiseki_v1');
+  const arr = ensureChildIds();
+  if (raw == null || !arr.length) return;
+  const idKey = 'okan_seiseki_id__' + arr[0].id;
+  if (localStorage.getItem(idKey) != null) return;
+  localStorage.setItem(idKey, raw);
+  localStorage.removeItem('okan_seiseki_v1');
+}
+adoptUnassignedSeiseki();
+const CHILDREN = ensureChildIds().map(c => c.name);
+let activeChild = localStorage.getItem('okan_active_child') || '';
+if (CHILDREN.length) { if (!CHILDREN.includes(activeChild)) activeChild = CHILDREN[0]; } else activeChild = '';
+function seikey(c) {
+  const rec = ensureChildIds().find(x => x.name === c);
+  return rec ? ('okan_seiseki_id__' + rec.id) : 'okan_seiseki_v1';
+}
+let KEY = seikey(activeChild);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const DARK = document.documentElement.classList.contains('otonDark');
+// お子さんプロフィール（⚙️設定の個別モーダルで登録。志望校・講座・学年クラスは子ごと）
+const activeProfile = (() => { const arr = childrenV2(); return arr.find(c => c.name === activeChild) || arr[0] || null; })();
+// 成績に表示する受講講座（子ごと→無ければ旧グローバル。未設定は全部表示・社会だけ既定OFF）
+let courseCfg;
+if (activeProfile && activeProfile.courses && Object.keys(activeProfile.courses).length) courseCfg = activeProfile.courses;
+else { try { courseCfg = JSON.parse(localStorage.getItem('okan_courses')) || {}; } catch (e) { courseCfg = {}; } }
+const courseOn = k => courseCfg[k] !== false;
+const SHAKAI = courseCfg.shakai === true;
+
+let db = load();
+function load() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* fallthrough */ }
+  if (!d) d = {};
+  for (const k of ['kokai', 'fukushu', 'saire', 'saikoku', 'nadago', 'atotal', 'mosi', 'koushuu']) if (!Array.isArray(d[k])) d[k] = [];
+  return d;
+}
+const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+
+const num = v => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+const show = v => (v === null || v === undefined || v === '') ? '—' : v;
+const ymLabel = ym => { const [y, m] = ym.split('-'); return `${y}年${+m}月`; };
+const mdLabel = ds => { const d = new Date(ds + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}`; };
+
+// ---------- 公開テスト：偏差値グラフ ----------
+// 目標ライン：⚙️設定（ホーム）の志望校・目標偏差値。志望校が未設定なら線を出さない
+const GOAL_SCHOOL = ((activeProfile && activeProfile.goalSchool) || localStorage.getItem('okan_goal_school') || '').trim();
+const GOAL_DEV = (() => {
+  const n = parseFloat((activeProfile && activeProfile.goalDev) || localStorage.getItem('okan_goal_dev'));
+  return (isNaN(n) || n < 20 || n > 90) ? 64 : n;
+})();
+const NADA_LINE = GOAL_SCHOOL ? GOAL_DEV : null;
+function kokaiClassMarks(list) {
+  const vmarks = [];
+  for (let i = 1; i < list.length; i++) if (list[i].class && list[i - 1].class && list[i].class !== list[i - 1].class) vmarks.push({ i, label: list[i].class + 'へ' });
+  return vmarks;
+}
+function renderGraph(list) {
+  if (list.length < 2) return '';
+  const xlabels = list.map(k => +k.ym.split('-')[1] + '月');
+  const hasSha = SHAKAI || list.some(k => (k.sha && k.sha.dev != null) || (k.avg4 && k.avg4.dev != null));
+  const col = (f) => list.map(k => { const v = f(k); return v == null ? null : v; });
+  const series = [
+    { key: 'koku', label: '国語', color: '#f43f5e', vals: col(k => k.koku && k.koku.dev != null ? k.koku.dev : null) },
+    { key: 'san', label: '算数', color: '#3b82f6', vals: col(k => k.san && k.san.dev != null ? k.san.dev : null) },
+    { key: 'ri', label: '理科', color: '#10b981', vals: col(k => k.ri && k.ri.dev != null ? k.ri.dev : null) },
+  ];
+  if (hasSha) {
+    series.push({ key: 'sha', label: '社会', color: '#f97316', vals: col(k => k.sha && k.sha.dev != null ? k.sha.dev : null) });
+    series.push({ key: 'avg4', label: '4科', color: DARK ? '#fda4af' : '#be123c', bold: true, vals: col(k => k.avg4 && k.avg4.dev != null ? k.avg4.dev : null) });
+  }
+  series.push({ key: 'avg3', label: '3科', color: DARK ? '#f9e2af' : '#9333ea', bold: true, vals: col(k => k.avg3 && k.avg3.dev != null ? k.avg3.dev : null) });
+  series.push({ key: 'avg2', label: '2科', color: DARK ? '#7dd3fc' : '#0284c7', bold: true, vals: col(k => k.avg2 && k.avg2.dev != null ? k.avg2.dev : null) });
+  return regChart({ id: 'kokai_dev', title: '📈 公開学力テスト 偏差値の推移', xlabels, series, ystep: 5, hline: NADA_LINE, hlabel: `${GOAL_SCHOOL.slice(0, 6)} ${NADA_LINE}`, vmarks: kokaiClassMarks(list) });
+}
+
+// ---------- A表：総合点（自動計算）とクラス内順位（手入力）のグラフ ----------
+const COURSE_COLOR = { 'マスター': DARK ? '#f9e2af' : '#9333ea', '最レ算数': '#3b82f6', '最レ国語': '#f43f5e', '灘合': '#0d9488', '講習': '#f59e0b' };
+const SUBJ_COLOR = { '国語': '#f43f5e', '算数': '#3b82f6', '理科': '#10b981', '社会': '#f97316' };
+function rankFor(course, ym) {
+  const r = db.atotal.find(x => (x.course || 'マスター') === course && x.ym === ym);
+  return r && r.rank != null ? r.rank : null;
+}
+// 最レの月度割り：小3までは日曜開催で暦月区切り、
+// 小4からは週次開催でマスターと同じ「前月16日〜当月15日」区切り（実物の個人票で確認）
+// その日の学年は、いま見ているお子さんの学年から逆算する（学年が未設定なら小4以降とみなす）
+function saiYmOf(ds) {
+  const g = activeProfile && +activeProfile.grade;
+  if (g && gradeAtYm(g, ds.slice(0, 7)) <= 3) return ds.slice(0, 7);
+  return ymOfDate(ds);
+}
+// 最レ算数・最レ国語がどの月度のものか（速報は日付が無いので ym をそのまま使う）
+function saiYm(t) { return t.date ? saiYmOf(t.date) : (t.ym || ''); }
+function sakYm(t) { return t.date ? t.date.slice(0, 7) : (t.ym || ''); }
+// 最レ算数のA表：その月度の復テ平均（計算・復習の全得点の単純平均）＋公開テスト算数の得点
+function saiRow(ym) {
+  const sc = [];
+  for (const t of db.saire) {
+    if (saiYm(t) !== ym) continue;
+    if (t.keisan != null && t.keisan !== '') sc.push(+t.keisan);
+    if (t.fukushu != null && t.fukushu !== '') sc.push(+t.fukushu);
+  }
+  const fuku = sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null;
+  const k = db.kokai.find(x => x.ym === ym);
+  const kokai = (k && k.san && k.san.score != null && k.san.score !== '') ? +k.san.score : null;
+  return { ym, total: (fuku != null && kokai != null) ? fuku + kokai : null };
+}
+// 最レ国語のA表：その月の復習テスト平均（100点満点・日曜開催で暦月区切り）＋公開テスト国語の得点
+function saikokuRow(ym) {
+  const sc = [];
+  for (const t of db.saikoku) {
+    if (sakYm(t) === ym && t.score != null && t.score !== '') sc.push(+t.score);
+  }
+  const fuku = sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null;
+  const k = db.kokai.find(x => x.ym === ym);
+  const kokai = (k && k.koku && k.koku.score != null && k.koku.score !== '') ? +k.koku.score : null;
+  return { ym, total: (fuku != null && kokai != null) ? fuku + kokai : null };
+}
+// 灘合のA表：その月（暦月）の各教科得点の単純平均＋公開の平均点（総合÷科目数）
+function nadaRow(ym) {
+  const sc = [];
+  for (const t of db.nadago) {
+    if (!t.date || t.date.slice(0, 7) !== ym) continue;
+    for (const v of [t.koku, t.san, t.ri]) if (v != null && v !== '') sc.push(+v);
+  }
+  const fuku = sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null;
+  const k = db.kokai.find(x => x.ym === ym);
+  let kAvg = null;
+  if (k) {
+    const s = [k.koku, k.san, k.ri].map(o => o && o.score).filter(v => v != null && v !== '');
+    if (s.length) kAvg = s.reduce((a, b) => a + (+b), 0) / s.length;
+  }
+  return { ym, total: (fuku != null && kAvg != null) ? fuku + kAvg : null };
+}
+// 講座ごとの月度データ。総合点＝A表個人票の実物値(atotal.total)優先→なければ自動計算、順位＝atotal.rank
+function courseMonthData(course) {
+  const yms = new Set(db.atotal.filter(x => (x.course || 'マスター') === course).map(x => x.ym));
+  if (course === 'マスター') abMonths().forEach(m => yms.add(m));
+  if (course === '最レ算数') db.saire.forEach(t => { const y = saiYm(t); if (y) yms.add(y); });
+  if (course === '最レ国語') db.saikoku.forEach(t => { const y = sakYm(t); if (y) yms.add(y); });
+  if (course === '灘合') db.nadago.forEach(t => { if (t.date) yms.add(t.date.slice(0, 7)); });
+  return [...yms].sort().map(ym => {
+    const rec = db.atotal.find(x => (x.course || 'マスター') === course && x.ym === ym);
+    let total = rec && rec.total != null ? +rec.total : null;
+    if (total == null) total = course === 'マスター' ? aRow(ym).total
+      : course === '最レ算数' ? saiRow(ym).total
+      : course === '最レ国語' ? saikokuRow(ym).total
+      : course === '灘合' ? nadaRow(ym).total : null;
+    return { ym, total: total != null ? Math.round(total * 10) / 10 : null, rank: rec && rec.rank != null ? rec.rank : null };
+  });
+}
+// 1系列の折れ線（invert=順位グラフ：1位が上）
+function lineGraph(data, get, opt) {
+  const vals = data.map(d => { const v = get(d); return v == null ? null : v; });
+  if (vals.filter(v => v != null).length < 2) return '';
+  const xlabels = data.map(d => +d.ym.slice(5) + '月');
+  return regChart({ id: opt.id, title: opt.title, xlabels, series: [{ key: 'v', label: opt.label || '値', color: opt.color, bold: true, vals }], invert: !!opt.invert, ySuffix: opt.invert ? '位' : '', legend: false });
+}
+// 講座タブ上部：順位グラフ＋総合点グラフ＋順位チップ（タップで記録・編集）
+function courseGraphs(course) {
+  const data = courseMonthData(course);
+  const color = COURSE_COLOR[course] || '#db2777';
+  let h = lineGraph(data, d => d.rank, { id: `c_${course}_rank`, title: `📉 クラス内順位の推移（1位が上）`, invert: true, color });
+  h += lineGraph(data, d => d.total, { id: `c_${course}_total`, title: `📈 A表総合点の推移（復テ平均＋公開・200点満点）`, color });
+  const chips = data.filter(d => d.rank != null).map(d =>
+    `<button class="rankChip" data-rankym="${d.ym}">${+d.ym.slice(5)}月度 ${d.rank}位</button>`).join('');
+  h += `<div class="rankRow"><span>クラス内順位：</span>${chips}<button class="rankChip add" data-rankadd="1">＋記録</button></div>`;
+  return h;
+}
+// 灘合：全体＋教科別（国算理）のクラス内順位グラフ＋総合点グラフ
+function nadagoCharts() {
+  const yms = new Set(db.atotal.filter(x => (x.course || 'マスター') === '灘合').map(x => x.ym));
+  db.nadago.forEach(t => { if (t.date) yms.add(t.date.slice(0, 7)); });
+  const months = [...yms].sort();
+  let h = '';
+  if (months.length >= 2) {
+    const xlabels = months.map(ym => +ym.slice(5) + '月');
+    const rec = {}; db.nadago.forEach(t => { if (t.date) rec[t.date.slice(0, 7)] = t; });
+    const overall = months.map(ym => { const r = db.atotal.find(x => (x.course || 'マスター') === '灘合' && x.ym === ym); return r && r.rank != null ? r.rank : null; });
+    const sub = f => months.map(ym => { const t = rec[ym]; return t && t[f] != null && t[f] !== '' ? +t[f] : null; });
+    const series = [
+      { key: 'all', label: '全体', color: '#0d9488', bold: true, vals: overall },
+      { key: 'ko', label: '国語', color: '#f43f5e', vals: sub('kokuRank') },
+      { key: 'sa', label: '算数', color: '#3b82f6', vals: sub('sanRank') },
+      { key: 'ri', label: '理科', color: '#10b981', vals: sub('riRank') },
+    ].filter(s => s.vals.some(v => v != null));
+    if (series.length) h += regChart({ id: 'nada_rank', title: '📉 灘合 クラス内順位（1位が上）', xlabels, series, invert: true, ySuffix: '位' });
+  }
+  const data = courseMonthData('灘合');
+  h += lineGraph(data, d => d.total, { id: 'nada_total', title: '📈 灘合 総合点の推移', color: COURSE_COLOR['灘合'] });
+  const chips = data.filter(d => d.rank != null).map(d => `<button class="rankChip" data-rankym="${d.ym}">${+d.ym.slice(5)}月度 ${d.rank}位</button>`).join('');
+  h += `<div class="rankRow"><span>全体順位：</span>${chips}<button class="rankChip add" data-rankadd="1">＋記録</button></div>`;
+  return h;
+}
+// 浜学園の年度は2月はじまり（1月のテストは前年度ぶん）。講習は年度でまとめる（暦年だと年をまたぐ冬期講習が割れてしまう）
+function koushuuNendo(dateStr) {
+  const [y, m] = dateStr.slice(0, 7).split('-').map(Number);
+  return m >= 2 ? y : y - 1;
+}
+// 講習のクラス内順位（atotal）は、テストの日付から逆算した月度ではなく、年度そのもの（kouNendo）で直接ひもづける。
+// 「いちばん早いテストの日」を探して月度に変換する仕組みは、テストの記録の有無や順番でズレやすかったため。
+const KOU_TERMS = ['春期講習', '夏期講習', '冬期講習'];
+function atotalMatch(x, course, ym) {
+  if (KOU_TERMS.includes(course)) {
+    const nendo = koushuuNendo(ym);
+    const xNendo = x.kouNendo != null ? x.kouNendo : (x.ym ? koushuuNendo(x.ym) : null);
+    return (x.course || '') === course && xNendo === nendo;
+  }
+  return (x.course || 'マスター') === course && x.ym === ym;
+}
+// 講習：(講習の種類×年度)ごとにグループ化。ym は atotal のキーと合わせて最初のテスト日の年月にする
+function kouGroups(list) {
+  const map = new Map();
+  for (const t of (list || db.koushuu)) {
+    const term = t.term || '講習';
+    const nendo = koushuuNendo(t.date);
+    const key = term + '/' + nendo;
+    if (!map.has(key)) map.set(key, { term, nendo, items: [] });
+    map.get(key).items.push(t);
+  }
+  return [...map.values()].map(g => {
+    const first = g.items.map(x => x.date).sort()[0];
+    const avg = g.items.reduce((s, x) => s + (+x.score || 0), 0) / g.items.length;
+    return { term: g.term, nendo: g.nendo, ym: first.slice(0, 7), avg };
+  }).sort((a, b) => a.ym.localeCompare(b.ym));
+}
+// 講習：クラス内順位＋平均点の推移（春期・夏期・冬期をまとめて時系列で）＋順位チップ
+function kouGraphs(list) {
+  const groups = kouGroups(list);
+  let h = '';
+  if (groups.length >= 2) {
+    const xlabels = groups.map(g => g.nendo + '年度' + g.term.slice(0, 1));
+    const atOf = g => db.atotal.find(x => atotalMatch(x, g.term, g.ym));
+    const ranks = groups.map(g => { const at = atOf(g); return at && at.rank != null ? at.rank : null; });
+    if (ranks.some(v => v != null)) {
+      h += regChart({ id: 'kou_rank', title: '📉 講習会 クラス内順位の推移（1位が上）', xlabels, series: [{ key: 'r', label: '順位', color: COURSE_COLOR['講習'], bold: true, vals: ranks }], invert: true, ySuffix: '位', legend: false });
+    }
+    const totals = groups.map(g => { const at = atOf(g); return Math.round((at && at.total != null ? +at.total : g.avg) * 10) / 10; });
+    h += regChart({ id: 'kou_total', title: '📈 講習会 平均点の推移', xlabels, series: [{ key: 't', label: '平均点', color: COURSE_COLOR['講習'], bold: true, vals: totals }], ystep: 10, legend: false });
+  }
+  const withAt = groups.map(g => ({ g, at: db.atotal.find(x => atotalMatch(x, g.term, g.ym)) }));
+  const chips = withAt.filter(x => x.at && x.at.rank != null)
+    .map(x => `<button class="rankChip" data-rankym="${x.g.ym}" data-rankcourse="${x.g.term}">${x.g.nendo}年度 ${x.g.term} ${x.at.rank}位</button>`).join('');
+  // ＋記録は、まだ順位が無いいちばん新しい回を狙って月度を自動で合わせる（講習の月度はテスト日から決まる内部の値で、
+  // 今日の月とは関係ないため、素の今日づけのままだと記録した順位がテストと結びつかなくなる）
+  const target = [...withAt].reverse().find(x => !(x.at && x.at.rank != null)) || withAt[withAt.length - 1];
+  const addTerm = target ? target.g.term : '夏期講習', addYm = target ? target.g.ym : '';
+  h += `<div class="rankRow"><span>クラス内順位：</span>${chips}<button class="rankChip add" data-rankaddkou="${addTerm}" data-rankaddym="${addYm}">＋記録</button></div>`;
+  return h;
+}
+function bindKouRankChips(v) {
+  v.querySelectorAll('[data-rankym]').forEach(el => el.onclick = () => openRank(el.dataset.rankcourse, el.dataset.rankym));
+  const a = v.querySelector('[data-rankaddkou]');
+  if (a) a.onclick = () => openRank(a.dataset.rankaddkou, a.dataset.rankaddym || null);
+}
+// 講習：科目ごとに「得点」と「クラス平均」を並べて比べる折れ線
+function kouSubjectCharts(list) {
+  let h = '';
+  for (const subj of ['国語', '算数', '理科', '社会']) {
+    const l = (list || db.koushuu).filter(x => x.subject === subj).sort((a, b) => a.date.localeCompare(b.date));
+    if (l.length < 2) continue;
+    const xlabels = l.map(t => mdLabel(t.date));
+    const series = [
+      { key: 'score', label: '得点', color: SUBJ_COLOR[subj], bold: true, vals: l.map(t => t.score != null && t.score !== '' ? +t.score : null) },
+      { key: 'avg', label: 'クラス平均', color: DARK ? '#93a7cd' : '#94a3b8', vals: l.map(t => t.avg != null && t.avg !== '' ? +t.avg : null) },
+    ];
+    h += regChart({ id: 'kou_subj_' + subj, title: `📊 講習「${subj}」得点とクラス平均`, xlabels, series, ystep: 10 });
+  }
+  return h;
+}
+// 復習テスト：月度ごとの「全体の平均点」（科目を問わず、その月に記録した全テストの単純平均）
+function fukushuAvgChart() {
+  const yms = [...new Set(db.fukushu.filter(x => x.date).map(x => x.date.slice(0, 7)))].sort();
+  if (yms.length < 2) return '';
+  const xlabels = yms.map(ym => +ym.slice(5) + '月');
+  const vals = yms.map(ym => {
+    const m = db.fukushu.filter(x => x.date && x.date.slice(0, 7) === ym);
+    return Math.round((m.reduce((s, x) => s + (+x.score || 0), 0) / m.length) * 10) / 10;
+  });
+  return regChart({ id: 'fuku_all_avg', title: '📈 復習テスト 全体の平均点の推移（科目まぜて）', xlabels, series: [{ key: 'v', label: '平均点', color: COURSE_COLOR['マスター'], bold: true, vals }], ystep: 10, legend: false });
+}
+// 復習テスト：科目ごとに「得点」と「クラス平均」を並べて比べる折れ線（日付が確定してる回だけ）
+function fukushuSubjectCharts() {
+  let h = '';
+  for (const subj of ['国語', '算数', '理科', '社会']) {
+    const list = db.fukushu.filter(x => x.subject === subj && x.date).sort((a, b) => a.date.localeCompare(b.date));
+    if (list.length < 2) continue;
+    const xlabels = list.map(t => mdLabel(t.date));
+    const series = [
+      { key: 'score', label: '得点', color: SUBJ_COLOR[subj], bold: true, vals: list.map(t => t.score != null && t.score !== '' ? +t.score : null) },
+      { key: 'avg', label: 'クラス平均', color: DARK ? '#93a7cd' : '#94a3b8', vals: list.map(t => t.avg != null && t.avg !== '' ? +t.avg : null) },
+    ];
+    h += regChart({ id: 'fuku_subj_' + subj, title: `📊 復習テスト「${subj}」得点とクラス平均`, xlabels, series, ystep: 10 });
+  }
+  return h;
+}
+// 最レ算数：月度ごとの「全体の平均点」（計算＋復習の合計・単純平均）
+function saireAvgChart() {
+  const yms = [...new Set(db.saire.map(t => saiYm(t)).filter(Boolean))].sort();
+  if (yms.length < 2) return '';
+  const xlabels = yms.map(ym => +ym.slice(5) + '月');
+  const vals = yms.map(ym => {
+    const m = db.saire.filter(t => saiYm(t) === ym);
+    return Math.round((m.reduce((s, x) => s + (+x.keisan || 0) + (+x.fukushu || 0), 0) / m.length) * 10) / 10;
+  });
+  return regChart({ id: 'saire_all_avg', title: '📈 最レ算数 全体の平均点の推移（計算＋復習・200点満点）', xlabels, series: [{ key: 'v', label: '平均点', color: COURSE_COLOR['最レ算数'], bold: true, vals }], ystep: 20, legend: false });
+}
+// 最レ算数：計算・復習それぞれの「得点」と「クラス平均」を並べて比べる折れ線（日付が確定してる回だけ）
+function saireCharts() {
+  let h = '';
+  const list = db.saire.filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date));
+  if (list.length < 2) return h;
+  const xlabels = list.map(t => mdLabel(t.date));
+  const parts = [
+    { key: 'keisan', avgKey: 'keisanAvg', label: '計算', color: '#3b82f6' },
+    { key: 'fukushu', avgKey: 'fukushuAvg', label: '復習', color: '#0d9488' },
+  ];
+  for (const p of parts) {
+    const series = [
+      { key: 'score', label: '得点', color: p.color, bold: true, vals: list.map(t => t[p.key] != null && t[p.key] !== '' ? +t[p.key] : null) },
+      { key: 'avg', label: 'クラス平均', color: DARK ? '#93a7cd' : '#94a3b8', vals: list.map(t => t[p.avgKey] != null && t[p.avgKey] !== '' ? +t[p.avgKey] : null) },
+    ];
+    h += regChart({ id: 'saire_' + p.key, title: `📊 最レ算数「${p.label}」得点とクラス平均`, xlabels, series, ystep: 10 });
+  }
+  return h;
+}
+// 最レ国語：月度ごとの「全体の平均点」（単純平均）
+function saikokuAvgChart() {
+  const yms = [...new Set(db.saikoku.map(t => sakYm(t)).filter(Boolean))].sort();
+  if (yms.length < 2) return '';
+  const xlabels = yms.map(ym => +ym.slice(5) + '月');
+  const vals = yms.map(ym => {
+    const m = db.saikoku.filter(t => sakYm(t) === ym);
+    return Math.round((m.reduce((s, x) => s + (+x.score || 0), 0) / m.length) * 10) / 10;
+  });
+  return regChart({ id: 'saikoku_all_avg', title: '📈 最レ国語 全体の平均点の推移', xlabels, series: [{ key: 'v', label: '平均点', color: COURSE_COLOR['最レ国語'], bold: true, vals }], ystep: 10, legend: false });
+}
+// 最レ国語：「得点」と「クラス平均」を並べて比べる折れ線（日付が確定してる回だけ）
+function saikokuChart() {
+  const list = db.saikoku.filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date));
+  if (list.length < 2) return '';
+  const xlabels = list.map(t => mdLabel(t.date));
+  const series = [
+    { key: 'score', label: '得点', color: SUBJ_COLOR['国語'], bold: true, vals: list.map(t => t.score != null && t.score !== '' ? +t.score : null) },
+    { key: 'avg', label: 'クラス平均', color: DARK ? '#93a7cd' : '#94a3b8', vals: list.map(t => t.avg != null && t.avg !== '' ? +t.avg : null) },
+  ];
+  return regChart({ id: 'saikoku_score', title: '📊 最レ国語 得点とクラス平均', xlabels, series, ystep: 10 });
+}
+function bindRankChips(v, course) {
+  v.querySelectorAll('[data-rankym]').forEach(el => el.onclick = () => openRank(course, el.dataset.rankym));
+  const a = v.querySelector('[data-rankadd]');
+  if (a) a.onclick = () => openRank(course, null);
+}
+// 公開テスト：順位の折れ線（偏差値グラフと切り替え）
+function renderKokaiRankGraph(list) {
+  if (list.length < 2) return '';
+  const xlabels = list.map(k => +k.ym.split('-')[1] + '月');
+  const p = s => list.map(k => { const m = /^(\d+)/.exec(k[s] || ''); return m ? +m[1] : null; });
+  const hasSha = SHAKAI || list.some(k => (k.sha && k.sha.rank != null) || k.rank4);
+  const series = [
+    { key: 'koku', label: '国語', color: '#f43f5e', vals: list.map(k => k.koku && k.koku.rank != null ? k.koku.rank : null) },
+    { key: 'san', label: '算数', color: '#3b82f6', vals: list.map(k => k.san && k.san.rank != null ? k.san.rank : null) },
+    { key: 'ri', label: '理科', color: '#10b981', vals: list.map(k => k.ri && k.ri.rank != null ? k.ri.rank : null) },
+  ];
+  if (hasSha) {
+    series.push({ key: 'sha', label: '社会', color: '#f97316', vals: list.map(k => k.sha && k.sha.rank != null ? k.sha.rank : null) });
+    series.push({ key: 'rank4', label: '4科', color: DARK ? '#fda4af' : '#be123c', bold: true, vals: p('rank4') });
+  }
+  series.push({ key: 'rank3', label: '3科', color: DARK ? '#f9e2af' : '#9333ea', bold: true, vals: p('rank3') });
+  series.push({ key: 'rank2', label: '2科', color: DARK ? '#7dd3fc' : '#0284c7', bold: true, vals: p('rank2') });
+  return regChart({ id: 'kokai_rank', title: '📉 公開学力テスト 順位の推移（1位が上）', xlabels, series, invert: true, ySuffix: '位', vmarks: kokaiClassMarks(list) });
+}
+
+// ---------- インタラクティブ折れ線チャート（意味的ズーム＋系列チェック） ----------
+// cfg = {id, title, xlabels:[], series:[{key,label,color,bold,vals:[]}], invert, ySuffix, ystep, hline, hlabel, vmarks:[{i,label}], legend}
+const CHART_STATE = {};
+let PENDING_CHARTS = [];
+function regChart(cfg) { PENDING_CHARTS.push(cfg); return `<div class="chartCard" id="chart_${cfg.id}"></div>`; }
+function flushCharts() { const list = PENDING_CHARTS; PENDING_CHARTS = []; list.forEach(mountChart); }
+function loadHidden(id) { try { return new Set(JSON.parse(localStorage.getItem('okan_chart_hide_' + id)) || []); } catch (e) { return new Set(); } }
+function saveHidden(id, set) { localStorage.setItem('okan_chart_hide_' + id, JSON.stringify([...set])); }
+function chartSvgInner(cfg, st) {
+  const W = 360, H = 190, L = 34, R = 10, T = 14, B = 22;
+  const iw = W - L - R, ih = H - T - B;
+  const n = cfg.xlabels.length, i0 = st.i0, i1 = st.i1, span = (i1 - i0) || 1;
+  const lo = Math.max(0, Math.floor(i0)), hi = Math.min(n - 1, Math.ceil(i1));
+  const vis = cfg.series.filter(s => !st.hidden.has(s.key));
+  const grid = DARK ? '#26365d' : '#e2e8f0', txt = DARK ? '#93a7cd' : '#94a3b8';
+  let vals = [];
+  for (const s of vis) for (let i = lo; i <= hi; i++) if (s.vals[i] != null) vals.push(s.vals[i]);
+  if (cfg.hline != null) vals.push(cfg.hline);
+  if (!vals.length) return '';
+  let yMin, yMax, step;
+  if (cfg.invert) {
+    yMin = 1; yMax = Math.max(...vals, 2);
+    step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(x => (yMax - yMin) / x <= 6) || 1000;
+  } else {
+    const u = cfg.ystep || 5;
+    yMin = Math.floor((Math.min(...vals) - u) / u) * u;
+    yMax = Math.ceil((Math.max(...vals) + u) / u) * u;
+    step = [u, u * 2, u * 4, u * 10].find(x => (yMax - yMin) / x <= 6) || u * 10;
+  }
+  const X = i => L + (i - i0) / span * iw;
+  const Y = v => cfg.invert ? T + (v - yMin) / (yMax - yMin) * ih : T + (yMax - v) / (yMax - yMin) * ih;
+  let g = '';
+  const first = cfg.invert ? 1 : Math.ceil(yMin / step) * step;
+  for (let v = first; v <= yMax; v += step) {
+    if (cfg.invert && v < 1) continue;
+    g += `<line x1="${L}" y1="${Y(v)}" x2="${W - R}" y2="${Y(v)}" stroke="${grid}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    g += `<text x="${L - 4}" y="${Y(v) + 3}" fill="${txt}" font-size="8" text-anchor="end">${v}${cfg.ySuffix || ''}</text>`;
+  }
+  if (cfg.hline != null) {
+    g += `<line x1="${L}" y1="${Y(cfg.hline)}" x2="${W - R}" y2="${Y(cfg.hline)}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`;
+    g += `<text x="${W - R}" y="${Y(cfg.hline) - 4}" fill="#f59e0b" font-size="8" font-weight="800" text-anchor="end">${cfg.hlabel || ''}</text>`;
+  }
+  const idxs = []; for (let i = lo; i <= hi; i++) idxs.push(i);
+  const xstep = Math.max(1, Math.ceil(idxs.length / 7));
+  idxs.forEach((i, k) => { if (k % xstep === 0 || k === idxs.length - 1) g += `<text x="${X(i)}" y="${H - 7}" fill="${txt}" font-size="8" text-anchor="middle">${cfg.xlabels[i]}</text>`; });
+  (cfg.vmarks || []).forEach(vm => { if (vm.i >= lo && vm.i <= hi) { g += `<line x1="${X(vm.i)}" y1="${T}" x2="${X(vm.i)}" y2="${H - B}" stroke="${txt}" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`; g += `<text x="${X(vm.i) + 3}" y="${T + 8}" fill="${txt}" font-size="7.5">${vm.label}</text>`; } });
+  const showVals = idxs.length <= 6;
+  vis.forEach((s, j) => {
+    const pts = [];
+    for (let i = lo; i <= hi; i++) if (s.vals[i] != null) pts.push([X(i), Y(s.vals[i]), s.vals[i]]);
+    if (pts.length >= 2) g += `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="${s.color}" stroke-width="${s.bold ? 3 : 1.8}" opacity="${s.bold ? 1 : .9}" vector-effect="non-scaling-stroke"/>`;
+    pts.forEach(p => {
+      g += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke="${s.color}" stroke-width="${s.bold ? 6 : 4.6}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+      if (showVals) g += `<text x="${p[0].toFixed(1)}" y="${(p[1] - 6 - j * 8).toFixed(1)}" fill="${s.color}" font-size="8" font-weight="800" text-anchor="middle">${Math.round(p[2] * 10) / 10}</text>`;
+    });
+  });
+  return g;
+}
+function bindChartZoom(svg, cfg, st, redraw) {
+  const n = cfg.xlabels.length, L = 34, R = 10;
+  const idxAt = cx => { const r = svg.getBoundingClientRect(); const lpx = L / 360 * r.width, wpx = (360 - L - R) / 360 * r.width; const fr = Math.max(0, Math.min(1, (cx - r.left - lpx) / wpx)); return st.i0 + fr * (st.i1 - st.i0); };
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  let pinch = null, pan = null;
+  svg.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) { e.preventDefault(); const mid = (e.touches[0].clientX + e.touches[1].clientX) / 2; const fi = idxAt(mid); pinch = { d0: dist(e.touches), s0: st.i1 - st.i0, fi, fr: (fi - st.i0) / ((st.i1 - st.i0) || 1) }; pan = null; }
+    else if (e.touches.length === 1) { pan = { x: e.touches[0].clientX, i0: st.i0, span: st.i1 - st.i0 }; }
+  }, { passive: false });
+  svg.addEventListener('touchmove', e => {
+    if (pinch && e.touches.length === 2) {
+      e.preventDefault();
+      let span = pinch.s0 * pinch.d0 / dist(e.touches);
+      span = Math.max(1, Math.min(n - 1, span));
+      let i0 = pinch.fi - pinch.fr * span; i0 = Math.max(0, Math.min(n - 1 - span, i0));
+      st.i0 = i0; st.i1 = i0 + span; redraw();
+    } else if (pan && e.touches.length === 1) {
+      if (pan.span >= n - 1) return;
+      e.preventDefault();
+      const r = svg.getBoundingClientRect(); const wpx = (360 - L - R) / 360 * r.width;
+      let i0 = pan.i0 - (e.touches[0].clientX - pan.x) / wpx * pan.span;
+      i0 = Math.max(0, Math.min(n - 1 - pan.span, i0));
+      st.i0 = i0; st.i1 = i0 + pan.span; redraw();
+    }
+  }, { passive: false });
+  svg.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; if (e.touches.length === 0) pan = null; });
+  svg.addEventListener('dblclick', () => { st.i0 = 0; st.i1 = n - 1; redraw(); });
+}
+function mountChart(cfg) {
+  const host = document.getElementById('chart_' + cfg.id);
+  if (!host) return;
+  const n = cfg.xlabels.length;
+  let st = CHART_STATE[cfg.id]; if (!st) st = CHART_STATE[cfg.id] = { i0: 0, i1: n - 1, hidden: loadHidden(cfg.id) };
+  st.i0 = Math.max(0, Math.min(st.i0, n - 1)); st.i1 = Math.min(n - 1, st.i1); if (st.i1 - st.i0 < 1) { st.i0 = 0; st.i1 = n - 1; }
+  host.innerHTML = `<h3>${cfg.title}</h3><div class="chSvgWrap"><svg class="chartSvg" viewBox="0 0 360 190" style="width:100%;display:block;touch-action:none"></svg></div><div class="chCtrl"></div><p class="chHint">2本指で拡大／1本指で移動。拡大すると各テストの数値が出ます</p>`;
+  const svg = host.querySelector('svg');
+  function redraw() {
+    svg.innerHTML = chartSvgInner(cfg, st);
+    const ctrl = host.querySelector('.chCtrl');
+    const zoomed = !(st.i0 <= 0 && st.i1 >= n - 1);
+    let html = zoomed ? `<button class="chReset">↩ 全体表示</button>` : '';
+    if (cfg.legend !== false && cfg.series.length > 1) html += '<div class="chLegend">' + cfg.series.map(s => `<label class="chChk${st.hidden.has(s.key) ? ' off' : ''}" data-serieskey="${s.key}"><i style="background:${s.color}"></i>${s.label}</label>`).join('') + '</div>';
+    ctrl.innerHTML = html;
+    const rb = ctrl.querySelector('.chReset'); if (rb) rb.onclick = () => { st.i0 = 0; st.i1 = n - 1; redraw(); };
+    ctrl.querySelectorAll('[data-serieskey]').forEach(el => el.onclick = () => {
+      const k = el.dataset.serieskey;
+      const willHide = !st.hidden.has(k);
+      if (willHide && (cfg.series.length - st.hidden.size) <= 1) return;   // 最低1系列は残す
+      if (st.hidden.has(k)) st.hidden.delete(k); else st.hidden.add(k);
+      saveHidden(cfg.id, st.hidden); redraw();
+    });
+  }
+  bindChartZoom(svg, cfg, st, redraw);
+  redraw();
+}
+
+// ---------- A表/B表（クラス替えシミュレーション） ----------
+// 基準値：作者の個人的な見解によるおおまかな目安（幅±10程度・社会除く）
+const AB_TH = {
+  V: { down: { 4: 310, 5: 305 }, downTo: 'S', v12: 340 },   // V内：B表340がV1⇄V2の境界のめやす
+  S: { up: { 4: 330, 5: 325 }, upTo: 'V', down: { 2: 260, 3: 295, 4: 280, 5: 265 }, downTo: 'H' },
+  H: { up: { 2: 300, 3: 310, 4: 300, 5: 290 }, upTo: 'S' }
+};
+// 一般公開用の注釈：判定は作者の見立てで、浜学園の公式発表ではない
+const AB_NOTE = `<p style="font-size:11px;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;padding:8px 10px;line-height:1.7;margin:6px 0">⚠️ このクラス判定の基準は、<b>作者の個人的な見解による目安</b>です。<b>浜学園の公式発表ではありません。</b>実際のクラス替えの結果とはちがうことがあります。</p>`;
+// 小6以降は基準がわからないので判定しない
+const AB_MAX_GRADE = 5;
+// 小5の9月からは公開学力テストが難しくなるので、基準をすべて20点下げる
+const AB_HARD_CUT = 20;
+// 浜学園の学年は2月始まり（2月〜翌1月）。ym がいまの学年から何年前かで、その月の学年を出す
+function hamaYear(ym) { const [y, m] = ym.split('-').map(Number); return m >= 2 ? y : y - 1; }
+function gradeAtYm(grade, ym) {
+  const d = new Date();
+  return grade - (hamaYear(`${d.getFullYear()}-${d.getMonth() + 1}`) - hamaYear(ym));
+}
+// その判定月の基準（学年と小5後半の20点引きを反映）
+function abThAt(cls, grade, ym) {
+  const th = AB_TH[cls] || {}, g = gradeAtYm(grade, ym), m = +ym.split('-')[1];
+  if (g > AB_MAX_GRADE) return { none: true, g };
+  const cut = g === 5 && (m >= 9 || m === 1) ? AB_HARD_CUT : 0;
+  const pick = o => (o && o[g] != null ? o[g] - cut : null);
+  return { upTo: th.upTo, downTo: th.downTo, up: pick(th.up), down: pick(th.down), v12: th.v12 != null ? th.v12 - cut : null, cut };
+}
+
+// その月のA表：復習テスト（前月16日〜当月15日）の教科別平均→全体平均 ＋ 公開の平均点
+// A表の月度窓。夏期は講習日程で16日〆からずれる（実物の個人票で確認：7月度=6/16〜7/4、8月度=7/7〜8/8、9月度=8/18〜9/12）。
+// 隙間なくつながる区切りで実装：7月度=6/16〜7/5、8月度=7/6〜8/12、9月度=8/13〜9/15、その他=前月16日〜当月15日
+function aWindow(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  if (m === 7) return [`${y}-06-16`, `${y}-07-05`];
+  if (m === 8) return [`${y}-07-06`, `${y}-08-12`];
+  if (m === 9) return [`${y}-08-13`, `${y}-09-15`];
+  const p = new Date(y, m - 2, 16);
+  return [`${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, '0')}-16`, ym + '-15'];
+}
+// 日付→その復テが属する月度（aWindowの逆引き）
+function ymOfDate(ds) {
+  const y = +ds.slice(0, 4), md = ds.slice(5, 10);
+  if (md >= '06-16' && md <= '07-05') return `${y}-07`;
+  if (md >= '07-06' && md <= '08-12') return `${y}-08`;
+  if (md >= '08-13' && md <= '09-15') return `${y}-09`;
+  if (+ds.slice(8, 10) <= 15) return ds.slice(0, 7);
+  const n = new Date(y, +ds.slice(5, 7), 1);
+  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`;
+}
+// 復習テストがどの月度のものか。速報は日付が無いので ym をそのまま使う
+function fukuYm(t) {
+  return t.date ? ymOfDate(t.date) : (t.ym || '');
+}
+function aRow(ym) {
+  const tests = db.fukushu.filter(t => fukuYm(t) === ym && t.score != null && t.score !== '');
+  const bySubj = {};
+  for (const t of tests) {
+    const s = t.subject || 'その他';
+    (bySubj[s] = bySubj[s] || []).push(+t.score);
+  }
+  const subjAvgs = Object.entries(bySubj).map(([s, arr]) => [s, arr.reduce((a, b) => a + b, 0) / arr.length]);
+  // 復テ平均＝期間内テストの単純平均（実物のA表個人票で確認済み。教科平均のならしではない）
+  let fuku = tests.length ? tests.reduce((a, t) => a + (+t.score), 0) / tests.length : null;
+  const k = db.kokai.find(x => x.ym === ym);
+  let kAvg = null;
+  if (k) {
+    const sc = [k.koku, k.san, k.ri].map(o => o && o.score).filter(v => v != null && v !== '');
+    if (sc.length) kAvg = sc.reduce((a, b) => a + (+b), 0) / sc.length;
+  }
+  let total = (fuku != null && kAvg != null) ? fuku + kAvg : null;
+  // 個人票から取り込んだ実物値があれば、そちらを正とする（塾の計算と必ず一致させるため）
+  const rec = db.atotal.find(x => (x.course || 'マスター') === 'マスター' && x.ym === ym);
+  if (rec) {
+    if (rec.fuku != null && rec.fuku !== '') fuku = +rec.fuku;
+    if (rec.kokai != null && rec.kokai !== '') kAvg = +rec.kokai;
+    if (rec.total != null && rec.total !== '') total = +rec.total;
+    else if (fuku != null && kAvg != null) total = fuku + kAvg;
+  }
+  return { ym, fuku, kAvg, total, subjAvgs, count: tests.length };
+}
+
+function abMonths() {
+  const set = new Set(db.kokai.map(k => k.ym));
+  for (const t of db.fukushu) {
+    const ym = fukuYm(t);
+    if (ym) set.add(ym);
+  }
+  return [...set].sort();
+}
+
+function prevYm(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 2, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+// ===== 浜学園の受講資格（公式）と順位のめやす（作者の個人的な見解）=====
+// 受講資格は浜学園の公式サイト（2026年10月時点）：https://www.hamagakuen.co.jp/entrance/course/kansai/
+//   条件はすべて「受講開始月より起算して、過去3回の公開学力テストで下記を1回以上」
+// 順位のめやす：作者が個人的に集めた得点分布をもとにした推定（公式ではない）
+const HAMA = {
+  // 灘中合格特訓の受講資格（学年 → 判定科目数・順位）
+  nadago: {
+    1: { subj: 2, rank: 25 }, 2: { subj: 2, rank: 30 }, 3: { subj: 2, rank: 40 },
+    4: { subj: 3, rank: 50 }, 5: { subj: 3, rank: 60 },
+  },
+  // 最高レベル特訓（算数）の受講資格＝小1〜3は2科・小4〜6は3科の偏差値58以上 または 算数偏差値58以上（小6は60）
+  saire: { dev: g => (g >= 6 ? 60 : 58) },
+  // 順位のめやす（素点）。key = `${学年}-${科目数}`
+  borders: {
+    '3-2': { 10: 183.5, 30: 176.3, 40: 173.6, 60: 171.0, 80: 167.9, 100: 165.4, max: 200, n: 6 },
+    '4-3': { 10: 281.6, 30: 273.8, 50: 269.6, 60: 268.2, 80: 265.6, 100: 263.2, max: 300, n: 7 },
+    '5-3': { 10: 281.2, 30: 273.6, 50: 269.6, 60: 267.3, 80: 264.0, 100: 261.7, max: 300, n: 6 },
+  },
+  // 平均点のはしご（作者の個人的な見解）
+  bands: [
+    { avg: 93, label: '十傑圏' }, { avg: 90, label: 'トップ30圏（毎回超えるなら）' },
+    { avg: 87, label: '100傑圏' }, { avg: 75, label: 'Vクラス圏' },
+  ],
+};
+// 素点 → 推定順位（実測ボーダーを対数っぽく内挿。範囲外は端を返す）
+function hamaRank(grade, subj, score) {
+  const b = HAMA.borders[`${grade}-${subj}`];
+  if (!b || score == null) return null;
+  const ks = Object.keys(b).filter(k => /^\d+$/.test(k)).map(Number).sort((a, c) => a - c);
+  if (score >= b[ks[0]]) return { rank: ks[0], op: '以内' };
+  for (let i = 0; i < ks.length - 1; i++) {
+    const hi = ks[i], lo = ks[i + 1];
+    if (score >= b[lo]) {
+      const f = (b[hi] - score) / (b[hi] - b[lo]);
+      return { rank: Math.round(hi + f * (lo - hi)), op: '前後' };
+    }
+  }
+  return { rank: ks[ks.length - 1], op: 'より下' };
+}
+// 灘合の資格判定：直近3回のうち1回でも基準順位以内なら○
+// results = [{ grade, subj, score }] 新しい順。score は素点合計
+function hamaNadago(results) {
+  if (!results || !results.length) return null;
+  const last3 = results.slice(0, 3);
+  const g = last3[0].grade;
+  const req = HAMA.nadago[g];
+  if (!req) return null;
+  let best = null, ok = false;
+  for (const r of last3) {
+    if (r.subj !== req.subj || r.score == null) continue;
+    const e = hamaRank(r.grade, r.subj, r.score);
+    if (!e) continue;
+    if (best == null || e.rank < best) best = e.rank;
+    if (e.rank <= req.rank) ok = true;
+  }
+  const b = HAMA.borders[`${g}-${req.subj}`];
+  return {
+    grade: g, subj: req.subj, need: req.rank, ok, best,
+    needScore: b ? Math.round(b[req.rank] ?? 0) : null,
+    avg: b && b[req.rank] ? +(b[req.rank] / req.subj).toFixed(1) : null,
+    hasData: !!b,
+  };
+}
+
+// お子さんごとの学年・クラス（⚙️設定 okan_child_meta[名前]={grade,cls,curr}）。Vは小4から
+function childMeta() { try { return JSON.parse(localStorage.getItem('okan_child_meta')) || {}; } catch (e) { return {}; } }
+
+// ---------- 土曜マスターコース（小1〜3の希望者）のクラス判定 ----------
+// 復習テストは審査対象外。公開学力テストの2科偏差値だけで判定。2月の新学年開始後、4ヶ月ごとに
+// 判定して次の4ヶ月のクラスが決まる：3〜6月平均→7〜10月、7〜10月→11〜2月、11〜2月→3〜6月。
+const SAT_TH = 52;   // 公開2科偏差値の4ヶ月平均が >52 でSクラス、以下でHクラスのめやす（作者の個人的な見解）
+function satWindow(ym) {
+  const [y, mo] = ym.split('-').map(Number);
+  if (mo >= 3 && mo <= 6) return { key: `${y}-03`, apply: `${y}-07`, label: `${y}年 3〜6月`, applyLabel: `${y}年7〜10月` };
+  if (mo >= 7 && mo <= 10) return { key: `${y}-07`, apply: `${y}-11`, label: `${y}年 7〜10月`, applyLabel: `${y}年11月〜${y + 1}年2月` };
+  if (mo >= 11) return { key: `${y}-11`, apply: `${y + 1}-03`, label: `${y}年11月〜${y + 1}年2月`, applyLabel: `${y + 1}年 3〜6月` };
+  return { key: `${y - 1}-11`, apply: `${y}-03`, label: `${y - 1}年11月〜${y}年2月`, applyLabel: `${y}年 3〜6月` };   // 1・2月は前年11月始まりの窓
+}
+// 🎓 灘中合格特訓の受講資格（公式条件＋作者の推定による順位のめやす）
+function qualCard(grade) {
+  const req = HAMA.nadago[grade];
+  if (!req) return '';
+  const ks = (db.kokai || []).filter(k => k.ym).sort((a, b) => b.ym.localeCompare(a.ym));
+  const subj = req.subj;
+  const cols = subj === 3 ? ['koku', 'san', 'ri'] : ['koku', 'san'];
+  const res = [];
+  for (const k of ks) {
+    let sum = 0, all = true;
+    for (const c of cols) { const v = k[c] && k[c].score; if (v == null || v === '') all = false; else sum += +v; }
+    if (all) res.push({ grade, subj, score: sum, ym: k.ym });
+  }
+  let h = `<div class="graphCard"><h3>🎓 灘中合格特訓の資格（小${grade}）</h3>
+    <p style="font-size:11px;color:#94a3b8;line-height:1.7">条件は<b>過去3回の公開のうち1回以上</b>で ${subj}科 男女総合 <b>${req.rank}位以内</b>（浜学園 公式サイト・2026年10月時点）。</p>`;
+  const q = hamaNadago(res);
+  if (!q) return h + `<p style="font-size:11.5px;color:#94a3b8">公開テストの${subj}科の点がそろっていません。</p></div>`;
+  if (!q.hasData) return h + `<p style="font-size:11.5px;color:#94a3b8">小${grade}の${subj}科の順位のめやすは用意していないため、点数からの判定はできません。</p></div>`;
+  const last = res[0], e = hamaRank(grade, subj, last.score), d = q.needScore - last.score;
+  h += `<div class="abLine ${q.ok ? 'good' : ''}">${q.ok ? '✅ 資格ありの見込み（推定）' : '⏳ あと少し（推定）'}　直近3回のベスト ${q.best != null ? q.best + '位前後' : '—'}</div>`;
+  h += `<div class="abLine">${req.rank}位のめやす <b>${q.needScore}点</b>（公開平均 ${q.avg}点）</div>`;
+  h += `<div class="abLine">最新 ${last.ym} は ${last.score}点＝<b>${e ? e.rank + '位' + e.op : '—'}</b>　${d > 0 ? 'あと ' + d + '点' : (-d) + '点うわまわり'}</div>`;
+  // 連続性：トップ30は「毎回超える」のがめやす（作者の個人的な見解）
+  const recent = res.slice(0, 6);
+  if (recent.length >= 2) {
+    const avgs = recent.map(r => r.score / subj);
+    const mean = avgs.reduce((x, y) => x + y, 0) / avgs.length;
+    const cnt = a => avgs.filter(v => v >= a).length;
+    h += `<div class="abLine">直近${recent.length}回の公開平均 <b>${mean.toFixed(1)}点</b>　／　90点超え <b>${cnt(90)}/${recent.length}回</b>　87点超え <b>${cnt(87)}/${recent.length}回</b></div>`;
+    h += `<div class="abLine${cnt(90) === recent.length ? ' good' : ''}">${cnt(90) === recent.length ? '毎回90超え＝トップ30圏のめやす' : 'トップ30は「毎回90超え」がめやすです（作者の見解）'}</div>`;
+  }
+  h += HAMA.bands.map(b => {
+    const sc = Math.round(b.avg * subj), c = last.score - sc;
+    return `<div class="abLine${c >= 0 ? ' good' : ''}">平均${b.avg}（${sc}点）${b.label}　${c >= 0 ? '+' + c : 'あと ' + (-c)}点</div>`;
+  }).join('');
+  h += `<p style="font-size:10.5px;color:#94a3b8;line-height:1.7;margin-top:6px">順位・平均点のめやすは、作者が個人的に集めた得点分布をもとにした<b>推定</b>で、浜学園の公式発表ではありません。<b>回によって±6点ほど動きます</b>。最高レベル特訓の受講資格（公式）は「小1〜3は2科・小4〜6は3科の偏差値58以上 または 算数偏差値58以上」（小6は60）。</p>`;
+  return h + `</div>`;
+}
+
+function renderSatMaster(grade, cls) {
+  // 公開の2科平均偏差値だけを4ヶ月の窓に束ねる
+  const wins = {};
+  for (const k of db.kokai) {
+    if (!k.avg2 || k.avg2.dev == null || k.avg2.dev === '') continue;
+    const w = satWindow(k.ym);
+    (wins[w.key] = wins[w.key] || { w, devs: [] }).devs.push(+k.avg2.dev);
+  }
+  let h = `<div class="graphCard"><h3>⚖️ クラス替えシミュレーション</h3>
+    ${AB_NOTE}
+    <div style="display:flex;gap:8px;margin:8px 0">
+      <select class="fInput" id="abGrade" style="flex:1">
+        ${[2, 3, 4, 5, 6].map(g => `<option value="${g}" ${g === grade ? 'selected' : ''}>小${g}</option>`).join('')}
+      </select>
+      <select class="fInput" id="abClass" style="flex:1">
+        ${['S', 'H'].map(c => `<option ${c === cls ? 'selected' : ''}>${c}クラス</option>`).join('')}
+      </select>
+    </div>
+    ${CHILDREN.length >= 2 ? `<p style="font-size:11px;color:#db2777;font-weight:800;margin:2px 0 6px">👦 ${activeChild}の設定（お子さんを切り替えるとクラスも切り替わります）</p>` : ''}
+    <p style="font-size:11px;color:#0891b2;font-weight:800;margin:2px 0 4px">🗓️ 土曜マスターコース（4ヶ月ごと判定）</p>
+    <p style="font-size:10.5px;color:#94a3b8;line-height:1.7">土曜マスターは<b>復習テストは審査対象外</b>。公開学力テストの<b>2科偏差値</b>だけで判定します。2月の新学年開始後、<b>3〜6月の平均→7〜10月のクラス</b>、7〜10月→11〜2月、11〜2月→3〜6月、と4ヶ月ごとに決まります。<b>平均が52を上回ればSクラス</b>、以下ならHクラスがめやすです（作者の個人的な見解）。</p></div>`;
+
+  const keys = Object.keys(wins).sort((a, b) => wins[b].w.apply.localeCompare(wins[a].w.apply));
+  const cards = [];
+  for (const key of keys) {
+    const { w, devs } = wins[key];
+    const avg = devs.reduce((a, b) => a + b, 0) / devs.length;
+    const full = devs.length >= 4;
+    const isS = avg > SAT_TH;
+    const diff = Math.abs(avg - SAT_TH).toFixed(1);
+    cards.push(`<div class="graphCard"><h3>${w.label}の公開<span style="font-size:10px;color:#94a3b8;font-weight:700">　→ ${w.applyLabel}のクラス</span></h3>
+      <p style="font-size:22px;font-weight:800;color:#db2777;margin:4px 0">2科偏差値 ${avg.toFixed(1)}<span style="font-size:12px;color:#94a3b8"> ／ 基準52（${devs.length}回${full ? '' : '・暫定'}）</span></p>
+      ${isS
+        ? `<div class="abLine good">🎉 Sクラス相当（基準52を＋${diff}）</div>`
+        : `<div class="abLine bad">Hクラス相当（Sまで あと${diff}）</div>`}
+      ${!full ? `<div class="abLine" style="opacity:.7;font-size:11px">※まだ${devs.length}ヶ月分。3〜6月など4ヶ月そろうとめやすが出そろいます</div>` : ''}</div>`);
+  }
+  if (cards.length) h += `<p class="secLabel">土曜マスター クラス判定（4ヶ月ごと）</p>` + cards.slice(0, 6).join('');
+  else h += `<p class="emptyMsg">公開学力テストの2科偏差値が記録されると<br>4ヶ月ごとのクラス判定を表示します</p>`;
+  return h;
+}
+function renderAB() {
+  // 学年・クラスは最新の保存値（childMeta）を優先。⚖️内で変更しても即反映されるように
+  const m = (activeChild && childMeta()[activeChild]) || activeProfile || {};
+  const grade = +(m.grade || localStorage.getItem('okan_ab_grade') || 5);
+  let cls = m.cls || localStorage.getItem('okan_ab_class') || (grade >= 4 ? 'V' : 'S');
+  if (grade < 4 && cls === 'V') cls = 'S';   // 小3以下はVなし
+  if (m.curr === '土曜マスター' && grade <= 3) return renderSatMaster(grade, cls);   // 土曜マスターは公開偏差値だけで4ヶ月ごと判定
+  const months = abMonths();
+  const rows = months.map(aRow);
+  const byYm = {};
+  rows.forEach(r => byYm[r.ym] = r);
+
+  let h = `<div class="graphCard"><h3>⚖️ クラス替えシミュレーション</h3>
+    ${AB_NOTE}
+    <div style="display:flex;gap:8px;margin:8px 0">
+      <select class="fInput" id="abGrade" style="flex:1">
+        ${[2, 3, 4, 5, 6].map(g => `<option value="${g}" ${g === grade ? 'selected' : ''}>小${g}</option>`).join('')}
+      </select>
+      <select class="fInput" id="abClass" style="flex:1">
+        ${(grade >= 4 ? ['V', 'S', 'H'] : ['S', 'H']).map(c => `<option ${c === cls ? 'selected' : ''}>${c}クラス</option>`).join('')}
+      </select>
+    </div>
+    ${CHILDREN.length >= 2 ? `<p style="font-size:11px;color:#db2777;font-weight:800;margin:2px 0 6px">👦 ${activeChild}の設定（お子さんを切り替えるとクラスも切り替わります）</p>` : ''}
+    <p style="font-size:11px;color:#64748b;line-height:1.7"><b>A表</b>＝その月の「復テの平均点＋公開の平均点」（200点満点）。<b>B表</b>＝A表の2か月分の合計で、クラス替えはこの点数で決まります。基準は±10点ほどの幅がある目安です。</p>
+    <details style="font-size:10.5px;color:#94a3b8;line-height:1.7"><summary style="cursor:pointer">くわしい計算のしかた</summary>
+    A表の復テ平均＝前月16日〜当月15日の復習テストの平均（夏期は7月度＝〜7/5・8月度＝〜8/12・9月度＝〜9/15で区切り）。公開の平均点＝総合点÷科目数。B表は奇数月の末に判定し、偶数月から新しいクラスになります。Vクラスの中では、B表340点がV1とV2の境目のめやす（小5の9月判定からは320点）です。</details></div>`;
+
+  h += qualCard(grade);
+
+  // B表（判定月＝奇数月：2+3月→3月末、4+5月→5月末…）
+  const bCards = [];
+  for (const ym of [...months].reverse()) {
+    const m = +ym.split('-')[1];
+    if (m % 2 === 0) continue;
+    const cur = byYm[ym], prev = byYm[prevYm(ym)];
+    if (!cur || !prev || cur.total == null || prev.total == null) continue;
+    const b = cur.total + prev.total;
+    const th = abThAt(cls, grade, ym);
+    let lines = th.cut ? `<div class="abLine" style="font-size:11px;color:#64748b">小5の9月からは公開が難しくなるため、基準を${th.cut}点下げています</div>` : '';
+    if (th.none) {
+      lines = `<div class="abLine" style="font-size:11px;color:#64748b">小6以降のクラス替えの基準はわからないため、判定していません</div>`;
+    }
+    // Vクラス：まずV1⇄V2（境界340）を意識させる。前回340以上なら今V1帯→V2ダウンまでの余裕、未満ならV1昇格まで
+    if (!th.none && cls === 'V' && th.v12) {
+      lines += b >= th.v12
+        ? `<div class="abLine good">👑 V1帯（B表${th.v12}以上）：V2ダウンまで 余裕${(b - th.v12).toFixed(1)}点</div>`
+        : `<div class="abLine">V1昇格(${th.v12})まで あと${(th.v12 - b).toFixed(1)}点（今はV2帯）</div>`;
+    }
+    if (th.up != null) {
+      lines += b >= th.up
+        ? `<div class="abLine good">🎉 ${cls}→${th.upTo}アップ圏（基準${th.up}を＋${(b - th.up).toFixed(1)}点）</div>`
+        : `<div class="abLine">${th.upTo}アップ(${th.up})まで あと${(th.up - b).toFixed(1)}点</div>`;
+    }
+    if (th.down != null) {
+      // Vクラスの「Sダウン」は普段は遠いので控えめ表示（V1/V2を主役に）
+      const sub = cls === 'V' ? ' style="opacity:.7;font-size:11px"' : '';
+      lines += b <= th.down
+        ? `<div class="abLine bad"${sub}>⚠ ${cls}→${th.downTo}ダウン圏（基準${th.down}）</div>`
+        : `<div class="abLine ok"${sub}>${th.downTo}ダウンライン(${th.down})まで 余裕${(b - th.down).toFixed(1)}点</div>`;
+    }
+    const [jy, jm] = ym.split('-').map(Number);
+    const nx = new Date(jy, jm, 1);
+    bCards.push(`<div class="graphCard"><h3>B表 ${ymLabel(prevYm(ym))}＋${ymLabel(ym)}<span style="font-size:10px;color:#94a3b8;font-weight:700">　${jm}月末判定 → ${nx.getMonth() + 1}月から新クラス</span></h3>
+      <p style="font-size:22px;font-weight:800;color:#db2777;margin:4px 0">${b.toFixed(1)}<span style="font-size:12px;color:#94a3b8"> 点（${prev.total.toFixed(1)}＋${cur.total.toFixed(1)}）</span></p>
+      ${lines}</div>`);
+  }
+  if (bCards.length) {
+    h += `<p class="secLabel">B表（2ヶ月合算・クラス替え判定）</p>` + bCards.slice(0, 6).join('');
+  } else {
+    h += `<p class="emptyMsg">B表を計算するには、となり合う2ヶ月分の<br>復習テストと公開テストの記録が必要です</p>`;
+  }
+
+  // A表（月次）
+  const aCards = [];
+  for (const r of [...rows].reverse()) {
+    if (r.total == null && r.fuku == null && r.kAvg == null) continue;
+    const uchiwake = r.subjAvgs.map(([s, v]) => `${s}${v.toFixed(1)}`).join('・');
+    aCards.push(`<div class="rowCard"><div class="bar"></div><div class="dt">
+      <div class="n">${ymLabel(r.ym)}　${r.total != null ? '総合 ' + r.total.toFixed(1) + '点' : '（データ不足）'}</div>
+      <div class="s">復テ平均 ${r.fuku != null ? r.fuku.toFixed(1) + '点（' + uchiwake + '・' + r.count + '回）' : '記録なし'}／公開平均 ${r.kAvg != null ? r.kAvg.toFixed(1) + '点' : '記録なし'}</div>
+    </div></div>`);
+  }
+  if (aCards.length) h += `<p class="secLabel">A表（月ごとの総合点）</p>` + aCards.slice(0, 14).join('');
+  return h;
+}
+
+// ---------- 表示 ----------
+let tab = 'ab';
+function render() {
+  const v = $('view');
+  if (tab === 'kokai') {
+    const list = [...db.kokai].sort((a, b) => a.ym.localeCompare(b.ym));
+    const gmode = localStorage.getItem('okan_kokai_graph') || 'dev';
+    let h = '';
+    if (list.length >= 2) h += `<div class="gToggle"><button class="gBtn${gmode === 'dev' ? ' on' : ''}" data-gmode="dev">📈 偏差値</button><button class="gBtn${gmode === 'rank' ? ' on' : ''}" data-gmode="rank">📉 順位</button></div>`;
+    h += gmode === 'rank' ? renderKokaiRankGraph(list) : renderGraph(list);
+    if (!list.length) h += '<p class="emptyMsg">まだ記録がありません。<br>＋ボタンで公開学力テストの結果を記録できます。<br>（データの取り込みはホームの ⚙️設定 → 📥取り込む から）</p>';
+    else {
+      h += '<p class="secLabel">つきごとの記録（タップでくわしく）</p>';
+      for (const k of [...list].reverse()) {
+        const big = k.avg4 && k.avg4.dev != null ? k.avg4.dev
+          : k.avg3 && k.avg3.dev != null ? k.avg3.dev
+          : k.avg2 && k.avg2.dev != null ? k.avg2.dev : null;
+        const sha = k.sha && k.sha.dev != null ? '・社' + k.sha.dev : '';
+        h += `<div class="rowCard" data-kokai="${k.id}">
+          <div class="bar"></div>
+          <div class="dt"><div class="n">${ymLabel(k.ym)}</div>
+          <div class="s">国${show(k.koku && k.koku.dev)}・算${show(k.san && k.san.dev)}・理${show(k.ri && k.ri.dev)}${sha}${k.rank4 ? '・4科 ' + k.rank4 + '位' : k.rank3 ? '・3科 ' + k.rank3 + '位' : k.rank2 ? '・2科 ' + k.rank2 + '位' : ''}${k.class ? '・' + k.class : ''}</div></div>
+          <div class="big">${big != null ? big : '—'}</div><span class="arrow">›</span></div>`;
+      }
+    }
+    v.innerHTML = h;
+    v.querySelectorAll('[data-kokai]').forEach(el => el.onclick = () => openDetail(el.dataset.kokai));
+    v.querySelectorAll('[data-gmode]').forEach(el => el.onclick = () => { localStorage.setItem('okan_kokai_graph', el.dataset.gmode); render(); });
+  } else if (tab === 'fukushu') {
+    // 速報（日付がまだ分からない分）はいちばん新しいので先頭にまとめる
+    const skey = t => t.date ? t.date : '9999-' + (t.ym || '');
+    const list = [...db.fukushu].sort((a, b) => skey(b).localeCompare(skey(a)));
+    let h = courseGraphs('マスター') + fukushuAvgChart() + fukushuSubjectCharts();
+    if (!list.length) h += '<p class="emptyMsg">まだ記録がありません。<br>＋ボタンで復習テストの点数を記録できます。</p>';
+    let curYm = '';
+    for (const t of list) {
+      const ym = t.date ? t.date.slice(0, 7) : 'sok:' + (t.ym || '');
+      if (ym !== curYm) {
+        curYm = ym;
+        const sok = !t.date;
+        const monthTests = db.fukushu.filter(x => (x.date ? x.date.slice(0, 7) : 'sok:' + (x.ym || '')) === ym);
+        const avg = (monthTests.reduce((s, x) => s + (+x.score || 0), 0) / monthTests.length).toFixed(1);
+        h += sok
+          ? `<p class="secLabel">${ymLabel(t.ym)}度の速報（${monthTests.length}枚・平均 ${avg}点）</p>`
+          : `<p class="secLabel">${ymLabel(ym)}（${monthTests.length}枚・平均 ${avg}点）</p>`;
+      }
+      // クラス平均は取り込んだテストにだけ付く。無い記録は今までどおり点数だけ
+      const av = (t.avg != null && t.avg !== '')
+        ? `<span class="av ${(+t.score || 0) >= +t.avg ? 'up' : 'dn'}">平均<b>${t.avg}</b></span>` : '';
+      const rkTxt = t.rank != null ? `　クラス${t.rank}位${t.rankN ? '/' + t.rankN + '人' : ''}` : '';
+      h += `<div class="testLine" data-fuku="${t.id}"><span class="d">${t.date ? mdLabel(t.date) : '速報'}</span>
+        <span class="sj">${t.subject}<span style="font-size:10px;color:#94a3b8;font-weight:700">${rkTxt}</span></span><span class="no">No.${show(t.no)}</span>
+        <span class="sc">${show(t.score)}点</span>${av}</div>`;
+    }
+    v.innerHTML = h;
+    v.querySelectorAll('[data-fuku]').forEach(el => el.onclick = () => openFuku(db.fukushu.find(x => x.id === el.dataset.fuku)));
+    bindRankChips(v, 'マスター');
+  } else if (tab === 'saire') {
+    const skey = t => t.date ? t.date : '9999-' + (t.ym || '');
+    const list = [...db.saire].sort((a, b) => skey(b).localeCompare(skey(a)));
+    let h = courseGraphs('最レ算数') + saireAvgChart() + saireCharts();
+    if (!list.length) h += '<p class="emptyMsg">まだ記録がありません。<br>＋ボタンで最高レベル特訓算数（計算80点＋復習120点）を記録できます。</p>';
+    let curYm = '';
+    for (const t of list) {
+      const ym = (t.date ? '' : 'sok:') + saiYm(t);
+      if (ym !== curYm) {
+        curYm = ym;
+        const sok = !t.date;
+        const m = db.saire.filter(x => ((x.date ? '' : 'sok:') + saiYm(x)) === ym);
+        const avg = (m.reduce((s, x) => s + (+x.keisan || 0) + (+x.fukushu || 0), 0) / m.length).toFixed(1);
+        const rk = rankFor('最レ算数', saiYm(t));
+        h += `<p class="secLabel">${ymLabel(saiYm(t))}度${sok ? 'の速報' : ''}（${m.length}回・平均 ${avg}/200点${rk != null ? '・クラス内' + rk + '位' : ''}）</p>`;
+      }
+      const total = (+t.keisan || 0) + (+t.fukushu || 0);
+      // 取り込んだ回はクラス平均も並べる（合計で比べる）
+      const tAvg = (t.keisanAvg != null && t.fukushuAvg != null) ? +t.keisanAvg + +t.fukushuAvg : null;
+      const av = tAvg != null
+        ? `<span class="av ${total >= tAvg ? 'up' : 'dn'}">平均<b>${Math.round(tAvg * 10) / 10}</b></span>` : '';
+      const srk = [t.keisanRank != null ? `計${t.keisanRank}位` : '', t.fukushuRank != null ? `復${t.fukushuRank}位` : ''].filter(Boolean).join('・');
+      h += `<div class="testLine" data-saire="${t.id}"><span class="d">${t.date ? mdLabel(t.date) : '速報'}</span>
+        <span class="sj">No.${show(t.no)}　計算${show(t.keisan)}・復習${show(t.fukushu)}<span style="font-size:10px;color:#94a3b8;font-weight:700">${srk ? '　' + srk : ''}</span></span>
+        <span class="sc">${total}点</span>${av}</div>`;
+    }
+    v.innerHTML = h;
+    v.querySelectorAll('[data-saire]').forEach(el => el.onclick = () => openSaire(db.saire.find(x => x.id === el.dataset.saire)));
+    bindRankChips(v, '最レ算数');
+  } else if (tab === 'saikoku') {
+    const skey2 = t => t.date ? t.date : '9999-' + (t.ym || '');
+    const list = [...db.saikoku].sort((a, b) => skey2(b).localeCompare(skey2(a)));
+    let h = courseGraphs('最レ国語') + saikokuAvgChart() + saikokuChart();
+    if (!list.length) h += '<p class="emptyMsg">まだ記録がありません。<br>＋ボタンで最高レベル特訓国語（復習テスト・100点満点）を記録できます。</p>';
+    let curYm = '';
+    for (const t of list) {
+      const ym = (t.date ? '' : 'sok:') + sakYm(t);
+      if (ym !== curYm) {
+        curYm = ym;
+        const sok = !t.date;
+        const m = db.saikoku.filter(x => ((x.date ? '' : 'sok:') + sakYm(x)) === ym);
+        const avg = (m.reduce((s, x) => s + (+x.score || 0), 0) / m.length).toFixed(1);
+        const rk = rankFor('最レ国語', sakYm(t));
+        h += `<p class="secLabel">${ymLabel(sakYm(t))}度${sok ? 'の速報' : ''}（${m.length}回・平均 ${avg}点${rk != null ? '・クラス内' + rk + '位' : ''}）</p>`;
+      }
+      const av = (t.avg != null && t.avg !== '')
+        ? `<span class="av ${(+t.score || 0) >= +t.avg ? 'up' : 'dn'}">平均<b>${t.avg}</b></span>` : '';
+      const krk = t.rank != null ? `　クラス${t.rank}位${t.rankN ? '/' + t.rankN + '人' : ''}` : '';
+      h += `<div class="testLine" data-saikoku="${t.id}"><span class="d">${t.date ? mdLabel(t.date) : '速報'}</span>
+        <span class="sj">復習テスト<span style="font-size:10px;color:#94a3b8;font-weight:700">${krk}</span></span><span class="no">No.${show(t.no)}</span>
+        <span class="sc">${show(t.score)}点</span>${av}</div>`;
+    }
+    v.innerHTML = h;
+    v.querySelectorAll('[data-saikoku]').forEach(el => el.onclick = () => openSaikoku(db.saikoku.find(x => x.id === el.dataset.saikoku)));
+    bindRankChips(v, '最レ国語');
+  } else if (tab === 'koushuu') {
+    const allNendo = [...new Set(db.koushuu.map(t => koushuuNendo(t.date)))].sort((a, b) => b - a);
+    let yf = localStorage.getItem('okan_kou_year') || 'all';
+    if (yf !== 'all' && !allNendo.includes(+yf)) yf = 'all';
+    const src = yf === 'all' ? db.koushuu : db.koushuu.filter(t => koushuuNendo(t.date) === +yf);
+    const list = [...src].sort((a, b) => b.date.localeCompare(a.date));
+    let h = '';
+    if (allNendo.length >= 2) {
+      h += '<div class="gToggle">' +
+        `<button class="gBtn${yf === 'all' ? ' on' : ''}" data-kouyear="all">すべて</button>` +
+        allNendo.map(y => `<button class="gBtn${yf === '' + y ? ' on' : ''}" data-kouyear="${y}">${y}年度</button>`).join('') +
+        '</div>';
+    }
+    h += kouGraphs(src) + kouSubjectCharts(src);
+    if (!list.length) h += '<p class="emptyMsg">まだ記録がありません。<br>講習会の成績個人票を貼り付けると入ります。<br>＋ボタンで手入力もできます。</p>';
+    let cur = '';
+    for (const t of list) {
+      const nendo = koushuuNendo(t.date);
+      const key = (t.term || '講習') + '/' + nendo;
+      if (key !== cur) {
+        cur = key;
+        const m = db.koushuu.filter(x => ((x.term || '講習') + '/' + koushuuNendo(x.date)) === key);
+        const avg = (m.reduce((s, x) => s + (+x.score || 0), 0) / m.length).toFixed(1);
+        const at = db.atotal.find(x => (x.course || '') === (t.term || '講習') && (x.kouNendo != null ? x.kouNendo : (x.ym ? koushuuNendo(x.ym) : null)) === nendo);
+        const rk = at && at.rank != null ? '・' + at.rank + '位' : '';
+        h += `<p class="secLabel withDel"><span>${nendo}年度 ${t.term || '講習'}（${m.length}枚・平均 ${at && at.fuku != null ? at.fuku : avg}点${rk}）</span><button class="secDel" data-koudelgroup="${key}">🗑 削除</button></p>`;
+      }
+      const av = (t.avg != null && t.avg !== '')
+        ? `<span class="av ${(+t.score || 0) >= +t.avg ? 'up' : 'dn'}">平均<b>${t.avg}</b></span>` : '';
+      h += `<div class="testLine" data-kou="${t.id}"><span class="d">${mdLabel(t.date)}</span>
+        <span class="sj">${t.subject}</span><span class="no">${t.no != null ? 'No.' + t.no : '実力'}</span>
+        <span class="sc">${show(t.score)}点</span>${av}</div>`;
+    }
+    v.innerHTML = h;
+    v.querySelectorAll('[data-kou]').forEach(el => el.onclick = () => openKoushuu(db.koushuu.find(x => x.id === el.dataset.kou)));
+    v.querySelectorAll('[data-kouyear]').forEach(el => el.onclick = () => { localStorage.setItem('okan_kou_year', el.dataset.kouyear); render(); });
+    v.querySelectorAll('[data-koudelgroup]').forEach(el => el.onclick = () => {
+      const key = el.dataset.koudelgroup;
+      const term = key.slice(0, key.lastIndexOf('/')), nendoStr = key.slice(key.lastIndexOf('/') + 1);
+      const m = db.koushuu.filter(x => ((x.term || '講習') + '/' + koushuuNendo(x.date)) === key);
+      if (!confirm(`「${nendoStr}年度 ${term}」の記録（${m.length}枚）をまとめて削除します。\nクラス内順位の記録も一緒に消えます。元に戻せません。よろしいですか？`)) return;
+      const ids = new Set(m.map(x => x.id));
+      db.koushuu = db.koushuu.filter(x => !ids.has(x.id));
+      const nendo = +nendoStr;
+      db.atotal = db.atotal.filter(x => !((x.course || '') === term && (x.kouNendo != null ? x.kouNendo : (x.ym ? koushuuNendo(x.ym) : null)) === nendo));
+      save(); render();
+    });
+    bindKouRankChips(v);
+  } else if (tab === 'mosi') {
+    const list = [...db.mosi].sort((a, b) => b.date.localeCompare(a.date));
+    let h = '';
+    if (!list.length) h += '<p class="emptyMsg">まだ記録がありません。<br>公開学力テストのページを貼り付けると、判定テストや各種模試もここに入ります。<br>＋ボタンで手入力もできます。</p>';
+    for (const t of list) {
+      // 偏差値が出る模試は「偏差値(得点)」、得点と順位だけの模試は「得点(順位)」で見せる
+      const one = (n, o) => {
+        if (!o || (o.dev == null && o.score == null)) return '';
+        return o.dev != null ? `${n} ${o.dev}${o.score != null ? `(${o.score})` : ''}`
+                             : `${n} ${o.score}点${o.rank != null ? `(${o.rank}位)` : ''}`;
+      };
+      const subj = [one('国', t.koku), one('算', t.san), one('理', t.ri), one('社', t.sha)].filter(Boolean).join('・');
+      const tot = [['4科', t.avg4, t.rank4], ['3科', t.avg3, t.rank3], ['2科', t.avg2, t.rank2]]
+        .filter(([, a]) => a && (a.dev != null || a.score != null))
+        .map(([n, a, r]) => `${n} ${a.dev != null ? a.dev : ''}${a.score != null ? `${a.dev != null ? '（' : ''}${a.score}点${a.dev != null ? '）' : ''}` : ''}${r ? ` ${r}` : ''}`)
+        .join('　');
+      h += `<div class="pvK" data-mosi="${t.id}" style="cursor:pointer">
+        <div class="m">${t.date.replace(/-/g, '/')}<span>${t.name || '模試'}</span></div>
+        <div class="s">${subj || '—'}${tot ? '<br>' + tot : ''}</div></div>`;
+    }
+    v.innerHTML = h;
+    v.querySelectorAll('[data-mosi]').forEach(el => el.onclick = () => openMosi(db.mosi.find(x => x.id === el.dataset.mosi)));
+  } else if (tab === 'ab') {
+    v.innerHTML = renderAB();
+    const sync = () => {
+      const g = +$('abGrade').value;
+      let c = $('abClass').value.replace('クラス', '');
+      if (g < 4 && c === 'V') c = 'S';
+      // お子さんプロフィール(v2)＋メタに保存
+      const arr = childrenV2();
+      const i = arr.findIndex(x => x.name === activeChild);
+      if (i >= 0) { arr[i].grade = g; arr[i].cls = c; localStorage.setItem('okan_children_v2', JSON.stringify(arr)); }
+      const meta = childMeta();
+      const key = activeChild || '';
+      meta[key] = Object.assign({}, meta[key], { grade: g, cls: c });
+      localStorage.setItem('okan_child_meta', JSON.stringify(meta));
+      if (!activeChild) { localStorage.setItem('okan_ab_grade', g); localStorage.setItem('okan_ab_class', c); }
+      render();
+    };
+    $('abGrade').onchange = sync;
+    $('abClass').onchange = sync;
+  } else {
+    const list = [...db.nadago].sort((a, b) => b.date.localeCompare(a.date));
+    let h = nadagoCharts();
+    if (!list.length) h += '<p class="emptyMsg">まだ記録がありません。<br>＋ボタンで灘中合格特訓（国算理 各100点）を記録できます。</p>';
+    for (const t of list) {
+      const total = (+t.koku || 0) + (+t.san || 0) + (+t.ri || 0);
+      const rk = r => r != null && r !== '' ? `<span style="font-size:10px;color:#94a3b8">(${r}位)</span>` : '';
+      // 取り込んだ回は3科合計のクラス平均も並べる
+      const avs = [t.kokuAvg, t.sanAvg, t.riAvg].filter(x => x != null && x !== '').map(Number);
+      const tAvg = avs.length === 3 ? avs.reduce((a, b) => a + b, 0) : null;
+      const av = tAvg != null
+        ? `<span class="av ${total >= tAvg ? 'up' : 'dn'}">平均<b>${Math.round(tAvg * 10) / 10}</b></span>` : '';
+      h += `<div class="testLine" data-nada="${t.id}"><span class="d">${mdLabel(t.date)}</span>
+        <span class="sj">No.${show(t.no)}　国${show(t.koku)}${rk(t.kokuRank)}・算${show(t.san)}${rk(t.sanRank)}・理${show(t.ri)}${rk(t.riRank)}</span>
+        <span class="sc">${total}点</span>${av}</div>`;
+    }
+    v.innerHTML = h;
+    v.querySelectorAll('[data-nada]').forEach(el => el.onclick = () => openNada(db.nadago.find(x => x.id === el.dataset.nada)));
+    bindRankChips(v, '灘合');
+  }
+  flushCharts();
+}
+
+// ---------- 公開：詳細・入力 ----------
+let editingKokai = null;
+function openDetail(id) {
+  const k = db.kokai.find(x => x.id === id);
+  if (!k) return;
+  $('detTitle').textContent = ymLabel(k.ym) + ' 公開学力テスト';
+  const kv = (kk, vv) => `<div class="kv"><span class="k">${kk}</span><span class="v">${vv}</span></div>`;
+  let h = '';
+  if (k.class) h += kv('教室・クラス', k.class);
+  const subj = (name, o, rankName) => {
+    if (!o) return '';
+    let s = '';
+    if (o.dev != null) s += kv(name + ' 偏差値', o.dev);
+    if (o.score != null) s += kv(name + ' 得点', o.score + '点');
+    if (o.rank != null) s += kv(name + ' 全体順位', o.rank + '位');
+    return s;
+  };
+  h += subj('国語', k.koku) + subj('算数', k.san) + subj('理科', k.ri) + subj('社会', k.sha);
+  if (k.avg4 && k.avg4.dev != null) h += kv('4科 偏差値', k.avg4.dev);
+  if (k.rank4) h += kv('4科 順位', k.rank4);
+  if (k.avg3 && k.avg3.dev != null) h += kv('3科 偏差値', k.avg3.dev);
+  if (k.rank3) h += kv('3科 順位', k.rank3);
+  if (k.avg2 && k.avg2.dev != null) h += kv('2科 偏差値', k.avg2.dev);
+  if (k.rank2) h += kv('2科 順位', k.rank2);
+  if (k.kijutsu && (k.kijutsu.dev != null || k.kijutsu.score != null)) {
+    if (k.kijutsu.dev != null) h += kv('国語記述 偏差値', k.kijutsu.dev);
+    if (k.kijutsu.score != null) h += kv('国語記述 得点', k.kijutsu.score + '点');
+  }
+  $('detBody').innerHTML = h || '<p class="emptyMsg">くわしいデータがありません</p>';
+  $('detEdit').onclick = () => { closeAll(); openKokaiForm(k); };
+  $('detSheet').classList.add('open');
+}
+
+function openKokaiForm(k) {
+  editingKokai = k ? k.id : null;
+  $('kokaiTitle').textContent = k ? '公開学力テストを編集' : '公開学力テストを記録';
+  $('kYm').value = k ? k.ym : new Date().toISOString().slice(0, 7);
+  $('kClass').value = k ? (k.class || '') : '';
+  const set = (id, v) => $(id).value = v == null ? '' : v;
+  set('kKokuDev', k && k.koku && k.koku.dev); set('kKokuScore', k && k.koku && k.koku.score); set('kKokuRank', k && k.koku && k.koku.rank);
+  set('kSanDev', k && k.san && k.san.dev); set('kSanScore', k && k.san && k.san.score); set('kSanRank', k && k.san && k.san.rank);
+  set('kRiDev', k && k.ri && k.ri.dev); set('kRiScore', k && k.ri && k.ri.score); set('kRiRank', k && k.ri && k.ri.rank);
+  set('k3Dev', k && k.avg3 && k.avg3.dev); $('k3Rank').value = k ? (k.rank3 || '') : '';
+  set('k2Dev', k && k.avg2 && k.avg2.dev); $('k2Rank').value = k ? (k.rank2 || '') : '';
+  set('kShaDev', k && k.sha && k.sha.dev); set('kShaScore', k && k.sha && k.sha.score); set('kShaRank', k && k.sha && k.sha.rank);
+  set('k4Dev', k && k.avg4 && k.avg4.dev); $('k4Rank').value = k ? (k.rank4 || '') : '';
+  const hasSha = !!(k && ((k.sha && (k.sha.dev != null || k.sha.score != null || k.sha.rank != null)) || (k.avg4 && k.avg4.dev != null) || k.rank4));
+  $('shaFields').style.display = (SHAKAI || hasSha) ? '' : 'none';
+  set('kKijDev', k && k.kijutsu && k.kijutsu.dev); set('kKijScore', k && k.kijutsu && k.kijutsu.score);
+  $('kokaiDelete').style.display = k ? '' : 'none';
+  $('kokaiSheet').classList.add('open');
+}
+$('kokaiSave').onclick = () => {
+  const ym = $('kYm').value;
+  if (!ym) { alert('実施月を入れてください'); return; }
+  const item = {
+    id: editingKokai || uid(), ym, class: $('kClass').value.trim(),
+    koku: { dev: num($('kKokuDev').value), score: num($('kKokuScore').value), rank: num($('kKokuRank').value) },
+    san: { dev: num($('kSanDev').value), score: num($('kSanScore').value), rank: num($('kSanRank').value) },
+    ri: { dev: num($('kRiDev').value), score: num($('kRiScore').value), rank: num($('kRiRank').value) },
+    sha: { dev: num($('kShaDev').value), score: num($('kShaScore').value), rank: num($('kShaRank').value) },
+    avg3: { dev: num($('k3Dev').value) }, rank3: $('k3Rank').value.trim(),
+    avg2: { dev: num($('k2Dev').value) }, rank2: $('k2Rank').value.trim(),
+    avg4: { dev: num($('k4Dev').value) }, rank4: $('k4Rank').value.trim(),
+    kijutsu: { dev: num($('kKijDev').value), score: num($('kKijScore').value) },
+  };
+  db.kokai = db.kokai.filter(x => x.id !== item.id && x.ym !== ym);
+  db.kokai.push(item);
+  editingKokai = null;
+  save(); closeAll(); render();
+};
+$('kokaiDelete').onclick = () => {
+  if (!editingKokai) return;
+  if (!confirm('この月の記録を削除しますか？')) return;
+  db.kokai = db.kokai.filter(x => x.id !== editingKokai);
+  editingKokai = null;
+  save(); closeAll(); render();
+};
+
+// ---------- 復習テスト ----------
+let editingFuku = null;
+function openFuku(t) {
+  editingFuku = t ? t.id : null;
+  $('fukuTitle').textContent = t ? '復習テストを編集' : '復習テストを記録';
+  $('fDate').value = t ? (t.date || '') : new Date().toISOString().slice(0, 10);
+  $('fSubj').value = t ? t.subject : '算数';
+  $('fNo').value = t && t.no != null ? t.no : '';
+  $('fScore').value = t && t.score != null ? t.score : '';
+  $('fukuDelete').style.display = t ? '' : 'none';
+  $('fukuSheet').classList.add('open');
+}
+$('fukuSave').onclick = () => {
+  const date = $('fDate').value, score = num($('fScore').value);
+  const old = editingFuku ? db.fukushu.find(x => x.id === editingFuku) : null;
+  // 速報の記録は日付が無いままでも保存できる（月度で持っているため）
+  if ((!date && !(old && old.ym)) || score == null) { alert('日付と点数を入れてください'); return; }
+  // クラス平均や順位など、貼り付けで入った情報を消さないよう引き継ぐ
+  const item = Object.assign({}, old, { id: editingFuku || uid(), subject: $('fSubj').value, no: num($('fNo').value), score });
+  if (date) { item.date = date; delete item.ym; } else delete item.date;
+  db.fukushu = db.fukushu.filter(x => x.id !== item.id);
+  db.fukushu.push(item);
+  editingFuku = null;
+  save(); closeAll(); render();
+};
+$('fukuDelete').onclick = () => {
+  if (!editingFuku) return;
+  db.fukushu = db.fukushu.filter(x => x.id !== editingFuku);
+  editingFuku = null;
+  save(); closeAll(); render();
+};
+
+// ---------- 最レ ----------
+let editingSaire = null;
+function openSaire(t) {
+  editingSaire = t ? t.id : null;
+  $('saireTitle').textContent = t ? '最レ算数を編集' : '最レ算数を記録';
+  $('sDate').value = t ? t.date : new Date().toISOString().slice(0, 10);
+  $('sNo').value = t && t.no != null ? t.no : '';
+  $('sKeisan').value = t && t.keisan != null ? t.keisan : '';
+  $('sFukushu').value = t && t.fukushu != null ? t.fukushu : '';
+  $('saireDelete').style.display = t ? '' : 'none';
+  $('saireSheet').classList.add('open');
+}
+$('saireSave').onclick = () => {
+  const date = $('sDate').value;
+  if (!date) { alert('日付を入れてください'); return; }
+  const item = { id: editingSaire || uid(), date, no: num($('sNo').value), keisan: num($('sKeisan').value), fukushu: num($('sFukushu').value) };
+  db.saire = db.saire.filter(x => x.id !== item.id);
+  db.saire.push(item);
+  editingSaire = null;
+  save(); closeAll(); render();
+};
+$('saireDelete').onclick = () => {
+  if (!editingSaire) return;
+  db.saire = db.saire.filter(x => x.id !== editingSaire);
+  editingSaire = null;
+  save(); closeAll(); render();
+};
+
+// ---------- 最レ国語 ----------
+let editingSaikoku = null;
+function openSaikoku(t) {
+  editingSaikoku = t ? t.id : null;
+  $('saikokuTitle').textContent = t ? '最レ国語を編集' : '最レ国語を記録';
+  $('kkDate').value = t ? t.date : new Date().toISOString().slice(0, 10);
+  $('kkNo').value = t && t.no != null ? t.no : '';
+  $('kkScore').value = t && t.score != null ? t.score : '';
+  $('saikokuDelete').style.display = t ? '' : 'none';
+  $('saikokuSheet').classList.add('open');
+}
+$('saikokuSave').onclick = () => {
+  const date = $('kkDate').value;
+  if (!date) { alert('日付を入れてください'); return; }
+  const item = { id: editingSaikoku || uid(), date, no: num($('kkNo').value), score: num($('kkScore').value) };
+  db.saikoku = db.saikoku.filter(x => x.id !== item.id);
+  db.saikoku.push(item);
+  editingSaikoku = null;
+  save(); closeAll(); render();
+};
+$('saikokuDelete').onclick = () => {
+  if (!editingSaikoku) return;
+  db.saikoku = db.saikoku.filter(x => x.id !== editingSaikoku);
+  editingSaikoku = null;
+  save(); closeAll(); render();
+};
+
+// ---------- 灘合 ----------
+let editingNada = null;
+let editingKou = null;
+function openKoushuu(t) {
+  editingKou = t ? t.id : null;
+  $('kouTitle').textContent = t ? '講習のテストを編集' : '講習のテストを記録';
+  $('kDate2').value = t ? t.date : new Date().toISOString().slice(0, 10);
+  $('kTerm').value = t && t.term ? t.term : '春期講習';
+  $('kSubj2').value = t ? t.subject : '算数';
+  $('kNo2').value = t && t.no != null ? t.no : '';
+  $('kScore2').value = t && t.score != null ? t.score : '';
+  $('kAvg2').value = t && t.avg != null ? t.avg : '';
+  $('kouDelete').style.display = t ? '' : 'none';
+  $('kouSheet').classList.add('open');
+}
+$('kouSave').onclick = () => {
+  const date = $('kDate2').value, score = num($('kScore2').value);
+  if (!date || score == null) { alert('日付と点数を入れてください'); return; }
+  const item = {
+    id: editingKou || uid(), date, term: $('kTerm').value, subject: $('kSubj2').value,
+    no: num($('kNo2').value), score, avg: num($('kAvg2').value),
+  };
+  db.koushuu = db.koushuu.filter(x => x.id !== item.id);
+  db.koushuu.push(item);
+  editingKou = null;
+  save(); closeAll(); render();
+};
+$('kouDelete').onclick = () => {
+  if (!editingKou) return;
+  if (!confirm('この記録を削除しますか？')) return;
+  db.koushuu = db.koushuu.filter(x => x.id !== editingKou);
+  editingKou = null;
+  save(); closeAll(); render();
+};
+
+let editingMosi = null;
+function openMosi(t) {
+  editingMosi = t ? t.id : null;
+  $('mosiTitle').textContent = t ? '模試を編集' : '模試を記録';
+  $('mDate').value = t ? t.date : new Date().toISOString().slice(0, 10);
+  $('mName').value = t ? (t.name || '') : '';
+  const set = (id, v) => $(id).value = v == null ? '' : v;
+  for (const [k, pre] of [['koku', 'mKoku'], ['san', 'mSan'], ['ri', 'mRi'], ['sha', 'mSha']]) {
+    set(pre + 'Dev', t && t[k] && t[k].dev); set(pre + 'Score', t && t[k] && t[k].score); set(pre + 'Rank', t && t[k] && t[k].rank);
+  }
+  for (const [k, pre] of [['avg2', 'm2'], ['avg3', 'm3'], ['avg4', 'm4']]) {
+    set(pre + 'Dev', t && t[k] && t[k].dev); set(pre + 'Score', t && t[k] && t[k].score);
+  }
+  $('m2Rank').value = t ? (t.rank2 || '') : '';
+  $('m3Rank').value = t ? (t.rank3 || '') : '';
+  $('m4Rank').value = t ? (t.rank4 || '') : '';
+  $('mosiDelete').style.display = t ? '' : 'none';
+  $('mosiSheet').classList.add('open');
+}
+$('mosiSave').onclick = () => {
+  const date = $('mDate').value;
+  if (!date) { alert('実施日を入れてください'); return; }
+  const sub = pre => ({ dev: num($(pre + 'Dev').value), score: num($(pre + 'Score').value), rank: num($(pre + 'Rank').value) });
+  const avg = pre => ({ dev: num($(pre + 'Dev').value), score: num($(pre + 'Score').value) });
+  const item = {
+    id: editingMosi || uid(), date, name: $('mName').value.trim(),
+    koku: sub('mKoku'), san: sub('mSan'), ri: sub('mRi'), sha: sub('mSha'),
+    avg2: avg('m2'), rank2: $('m2Rank').value.trim(),
+    avg3: avg('m3'), rank3: $('m3Rank').value.trim(),
+    avg4: avg('m4'), rank4: $('m4Rank').value.trim(),
+  };
+  db.mosi = db.mosi.filter(x => x.id !== item.id);
+  db.mosi.push(item);
+  editingMosi = null;
+  save(); closeAll(); render();
+};
+$('mosiDelete').onclick = () => {
+  if (!editingMosi) return;
+  if (!confirm('この模試の記録を削除しますか？')) return;
+  db.mosi = db.mosi.filter(x => x.id !== editingMosi);
+  editingMosi = null;
+  save(); closeAll(); render();
+};
+
+function openNada(t) {
+  editingNada = t ? t.id : null;
+  $('nadaTitle').textContent = t ? '灘合を編集' : '灘合を記録';
+  $('nDate').value = t ? t.date : new Date().toISOString().slice(0, 10);
+  $('nNo').value = t && t.no != null ? t.no : '';
+  $('nKoku').value = t && t.koku != null ? t.koku : '';
+  $('nSan').value = t && t.san != null ? t.san : '';
+  $('nRi').value = t && t.ri != null ? t.ri : '';
+  $('nKokuRank').value = t && t.kokuRank != null ? t.kokuRank : '';
+  $('nSanRank').value = t && t.sanRank != null ? t.sanRank : '';
+  $('nRiRank').value = t && t.riRank != null ? t.riRank : '';
+  $('nadaDelete').style.display = t ? '' : 'none';
+  $('nadaSheet').classList.add('open');
+}
+$('nadaSave').onclick = () => {
+  const date = $('nDate').value;
+  if (!date) { alert('日付を入れてください'); return; }
+  const item = {
+    id: editingNada || uid(), date, no: num($('nNo').value),
+    koku: num($('nKoku').value), san: num($('nSan').value), ri: num($('nRi').value),
+    kokuRank: num($('nKokuRank').value), sanRank: num($('nSanRank').value), riRank: num($('nRiRank').value)
+  };
+  db.nadago = db.nadago.filter(x => x.id !== item.id);
+  db.nadago.push(item);
+  editingNada = null;
+  save(); closeAll(); render();
+};
+$('nadaDelete').onclick = () => {
+  if (!editingNada) return;
+  db.nadago = db.nadago.filter(x => x.id !== editingNada);
+  editingNada = null;
+  save(); closeAll(); render();
+};
+
+// ---------- クラス内順位（A表・講座別） ----------
+function openRank(course, ym) {
+  const rec = ym ? db.atotal.find(x => atotalMatch(x, course, ym)) : null;
+  $('aYm').value = ym || new Date().toISOString().slice(0, 7);
+  $('aCourse').value = course || 'マスター';
+  $('aRank').value = rec && rec.rank != null ? rec.rank : '';
+  $('atotalDelete').style.display = rec && rec.rank != null ? '' : 'none';
+  $('atotalSheet').classList.add('open');
+}
+$('atotalSave').onclick = () => {
+  const ym = $('aYm').value;
+  if (!ym) { alert('月度を入れてください'); return; }
+  const course = $('aCourse').value;
+  const i = db.atotal.findIndex(x => atotalMatch(x, course, ym));
+  if (i >= 0) { db.atotal[i].rank = num($('aRank').value); if (KOU_TERMS.includes(course)) db.atotal[i].kouNendo = koushuuNendo(ym); }
+  else db.atotal.push(Object.assign({ id: uid(), ym, course, rank: num($('aRank').value) }, KOU_TERMS.includes(course) ? { kouNendo: koushuuNendo(ym) } : {}));
+  save(); closeAll(); render();
+};
+$('atotalDelete').onclick = () => {
+  const ym = $('aYm').value, course = $('aCourse').value;
+  const i = db.atotal.findIndex(x => atotalMatch(x, course, ym));
+  if (i >= 0) {
+    const r = db.atotal[i];
+    // A表個人票の実物値（総計など）が入っている記録は順位だけ消す
+    if (r.fuku != null || r.kokai != null || r.total != null) r.rank = null;
+    else db.atotal.splice(i, 1);
+  }
+  save(); closeAll(); render();
+};
+
+// ============================================================
+// 成績表の貼り付け取り込み（AIなし・貼られた文字だけを解析）
+//   浜学園マイページで表をコピー → ここに貼る → 解析 → 直せるプレビュー → 取り込み
+//   アプリが浜学園へ接続することは一切ない。
+// ============================================================
+
+// 全角→半角・空白の正規化。コピー形式（タブ/空白/1セル1行）の違いを吸収する
+function normText(s) {
+  return String(s)
+    // 全角の英数・記号（（）［］／．Ｖ１など）をまとめて半角へ
+    .replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[　 ]/g, ' ')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+/g, ' ');
+}
+// 行から数値だけを取り出す（「12/3000」のような順位表記は分子だけ）
+function numsOf(line) {
+  return (line.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+}
+// 見出しの特徴語で成績表の種類を見分ける
+function detectSheetType(t) {
+  if (/マスターコース一覧結果/.test(t) || (/クラス平均/.test(t) && /クラス順位/.test(t))) return 'sokuho';
+  // 最レの個人票にも「7月公開算数」の欄があるので、公開の判定より先に見る
+  if (/講習会成績個人票/.test(t) || (/成績個人票/.test(t) && /[春夏冬][期季]\s*講習/.test(t))) return 'koushuu';
+  if (/成績個人票/.test(t) && /灘中合格特訓/.test(t)) return 'nadaA';
+  if (/成績個人票/.test(t) && /最高レベル特訓/.test(t)) {
+    const sub = t.match(/最高レベル特訓[\s　]*[・･]?[\s　]*(算数|国語)/);
+    if (sub) return sub[1] === '国語' ? 'saikokuA' : 'saireA';
+  }
+  if (/成績個人票/.test(t) && /マスターコース/.test(t)) return 'kojinA';
+  if (/公開学力テスト/.test(t) || (/実施月/.test(t) && /科平均/.test(t))) return 'kokai';
+  return '';
+}
+
+const SUBJ_WORDS = ['国語', '算数', '理科', '社会'];
+// 最レ算数の個人票は科目の欄が「計算／復習」になっている
+const SAIRE_WORDS = ['計算', '復習'];
+// 個人票の種類ごとの違い（見た目のことば・保存先）
+const KOJIN_KIND = {
+  kojinA: { words: SUBJ_WORDS, course: 'マスター', fukuLabel: '復テ平均', kokaiLabel: '公開平均', totalLabel: '総計（200点満点）', testLabel: '復習テスト' },
+  saireA: { words: SAIRE_WORDS, course: '最レ算数', fukuLabel: '復テ平均', kokaiLabel: '公開算数の得点', totalLabel: '総計（200点満点）', testLabel: '計算・復習テスト' },
+  // 最レ国語は日曜開催なので月度の区切りが暦月（1日〜末日）
+  saikokuA: { words: ['復習'], course: '最レ国語', fukuLabel: '復テ平均', kokaiLabel: '公開国語の得点', totalLabel: '総計（200点満点）', testLabel: '復習テスト', cal: true },
+  // 灘合は月1回・日曜開催（暦月区切り）。国算理が3列に並ぶ
+  nadaA: { words: ['国語', '算数', '理科'], course: '灘合', fukuLabel: '復テ平均', kokaiLabel: '公開平均', totalLabel: '総計（200点満点）', testLabel: '灘合テスト', cal: true },
+  // 講習会（春期・夏期・冬期）。月度が無く、まとめは「平均」と「順位」の2つだけ。
+  // 年が印刷されていないので、確認画面で年度を入れてもらう。
+  koushuu: { words: SUBJ_WORDS, course: '', fukuLabel: '平均', totalLabel: '', testLabel: '講習のテスト', tail: 2, term: true },
+};
+// その個人票の月度が何日から何日までか。暦月の講座と16日〆の講座がある
+function kojinWindow(kind, ym) {
+  if (KOJIN_KIND[kind] && KOJIN_KIND[kind].cal) {
+    const [y, m] = ym.split('-').map(Number);
+    return [`${ym}-01`, `${ym}-${new Date(y, m, 0).getDate()}`];
+  }
+  return aWindow(ym);
+}
+
+// ------------------------------------------------------------
+// マスターコース一覧結果（復習テストの速報）
+//   1行＝1テスト。日付の列が無く、年度・実施月・テストNo.・試験名・学習内容・
+//   科目・クラス名・得点・クラス平均・クラス順位・全体の平均・全体順位 が並ぶ。
+//   コピーするとタブが一部落ちるので、位置ではなく書き方で拾う。
+//     得点＝最初の「◯点」か「◯ポイント」／クラス平均＝2つめの「◯点」
+//     全体の平均＝3つめ／順位＝「◯位/◯人」が出てきた順にクラス→全体
+// ------------------------------------------------------------
+function parseSokuho(raw) {
+  const t = normText(raw);
+  const HEAD = /^(\d{4})\s*年度/;
+  const blocks = [];
+  let cur = null;
+  for (const ln of t.split('\n')) {
+    if (HEAD.test(ln)) { cur = { head: ln, body: [ln] }; blocks.push(cur); }
+    else if (cur) cur.body.push(ln);
+  }
+  const rows = [];
+  for (const b of blocks) {
+    const body = b.body.join('\n');
+    const mNo = body.match(/no\.?\s*(\d+)/i) || b.head.match(/\t\s*(\d+)\s*\t/);
+    if (!mNo) continue;
+    // 特訓コースの一覧は科目の欄が「特訓算数計算」「特訓算数復習」「特訓国語復習」
+    let kind = 'master', part = '', subject = '';
+    if (/(?:特訓|最レ)\s*算数\s*計算/.test(body)) { kind = 'saire'; part = 'keisan'; }
+    else if (/(?:特訓|最レ)\s*算数\s*復習/.test(body)) { kind = 'saire'; part = 'fukushu'; }
+    else if (/(?:特訓|最レ)\s*国語\s*復習/.test(body)) { kind = 'saikoku'; }
+    else if (/特訓|最レ|灘中/.test(body)) continue;   // 知らない特訓講座は取り込まない
+    else {
+      const mSub = body.match(/国語|算数|理科|社会/);
+      if (!mSub) continue;
+      subject = mSub[0];
+    }
+    const pts = [...body.matchAll(/(\d+(?:\.\d+)?)\s*(?:点|ポイント)/g)].map(m => +m[1]);
+    const rks = [...body.matchAll(/(\d+)\s*位\s*\/\s*(\d+)\s*[人名]/g)].map(m => [+m[1], +m[2]]);
+    if (!pts.length) continue;
+    const mMon = b.head.match(/(\d{1,2})\s*月/);
+    const mCls = body.match(/(?:^|[\t\n])\s*([VSH]\d?)\s*(?=[\t\n])/);
+    rows.push({
+      year: +b.head.match(HEAD)[1],
+      month: mMon ? +mMon[1] : null,
+      kind, part, subject, no: +mNo[1],
+      score: pts[0] != null ? pts[0] : null,
+      avg: pts[1] != null ? pts[1] : null,
+      allAvg: pts[2] != null ? pts[2] : null,
+      rank: rks[0] ? rks[0][0] : null, rankN: rks[0] ? rks[0][1] : null,
+      allRank: rks[1] ? rks[1][0] : null, allN: rks[1] ? rks[1][1] : null,
+      cls: mCls ? mCls[1] : '',
+    });
+  }
+  // 同じ講座・同じNo.（最レ算数は計算/復習ごと）が2回出たら先に読めた方を残す
+  const seen = new Set();
+  const uniq = rows.filter(r => { const k = r.kind + r.part + r.subject + '/' + r.no; return seen.has(k) ? false : (seen.add(k), true); });
+  return { type: 'sokuho', rows: uniq, plan: sokuhoPlan(uniq) };
+}
+
+// 速報の各行をどう扱うか決める。
+//   すでに記録がある回 → クラス順位などを足すだけ（点や平均は個人票の方が確定値）
+//   まだ無い＆その科目でいちばん新しい回 → 新しい月度の記録として追加
+//   まだ無いが古い回 → 日付が分からないので取り込まない
+function sokuhoPlan(rows) {
+  // 講座ごとに「今わかっている最後のNo.」を出す
+  const maxNo = {};
+  const bump = (key, no) => { if (no != null && (maxNo[key] == null || +no > maxNo[key])) maxNo[key] = +no; };
+  for (const t of db.fukushu) if (t.subject) bump('master/' + t.subject, t.no);
+  for (const t of db.saire) bump('saire', t.no);
+  for (const t of db.saikoku) bump('saikoku', t.no);
+
+  const key = r => r.kind === 'master' ? 'master/' + r.subject : r.kind;
+  const findRec = r => {
+    const arr = r.kind === 'master' ? db.fukushu : r.kind === 'saire' ? db.saire : db.saikoku;
+    const ymOf = r.kind === 'master' ? fukuYm : r.kind === 'saire' ? saiYm : sakYm;
+    const cands = arr.filter(t => (t.no ?? null) === r.no && (r.kind !== 'master' || t.subject === r.subject));
+    cands.sort((a, b) => (ymOf(b) || '').localeCompare(ymOf(a) || ''));
+    return cands[0] || null;
+  };
+
+  const plan = { update: [], add: [], skip: [] };
+  for (const r of rows) {
+    const hit = findRec(r);
+    if (hit) { plan.update.push({ r, id: hit.id }); continue; }
+    const mx = maxNo[key(r)];
+    if (mx != null && r.no > mx) plan.add.push(r);
+    else plan.skip.push(r);
+  }
+  return plan;
+}
+
+// ------------------------------------------------------------
+// 公開学力テストの一覧を解析する
+//   マイページの「A：公開学力テスト」の表が対象。
+//   B（合否判定・志望校判定模試・実力テスト）と C（各種模試）は
+//   今のところ保存先が無いので取り込まない。
+//
+//   1行の並びは表の見出しどおり：
+//     国語(偏差値/得点/[全体順位]) 算数(同) 2科平均(偏差値/合計点) 2科順位(順位/受験者数)
+//     理科(同) 3科平均 3科順位  社会(同) 4科平均 4科順位  国語記述(偏差値/得点)  教室・クラス
+//   科目は必ず [全体順位] が付き、平均には付かない。この違いで区切りを見分ける。
+// ------------------------------------------------------------
+// 数値を「どの書き方か」つきで拾う。順番が命なので種類だけ見て並べる
+//   G=(順位/受験者数)の男女別  S=(得点)  R=[全体順位]  P=順位/受験者数  D=偏差値
+const KOKAI_TOK = /\((\d+)\s*\/\s*(\d+)\)|\((\d+(?:\.\d+)?)\)|\[(\d+)\]|(\d+)\s*\/\s*(\d+)|(\d+(?:\.\d+)?)/g;
+
+function parseKokai(raw) {
+  let t = normText(raw);
+  // Aの表だけに絞る（下にある特訓講座の受講可能月やB・Cの表を巻き込まないため）
+  const a0 = t.search(/公開学力テスト/);
+  if (a0 > 0) t = t.slice(a0);
+  const a1 = t.search(/特訓講座|判定学力テスト|判定模試|実力テスト|各種模試/);
+  if (a1 > 0) t = t.slice(0, a1);
+
+  // 「2025年08月」で始まる行ごとに1ヶ月分として切り出す
+  const YM = /^(\d{4})\s*年\s*(\d{1,2})\s*月/;
+  const blocks = [];
+  let cur = null;
+  for (const ln of t.split('\n')) {
+    const m = ln.match(YM);
+    if (m) { cur = { ym: `${m[1]}-${String(+m[2]).padStart(2, '0')}`, body: [ln.replace(YM, '')] }; blocks.push(cur); }
+    else if (cur) cur.body.push(ln);
+  }
+  const rows = [], seen = new Set();
+  for (const b of blocks) {
+    if (seen.has(b.ym)) continue;
+    const rec = kokaiRow(b.ym, b.body.join('\n'));
+    if (rec) { rows.push(rec); seen.add(b.ym); }
+  }
+  // 同じページに載っている B（判定テスト）と C（各種模試）もまとめて読み取る
+  const whole = normText(raw);
+  const grade = activeProfile && activeProfile.grade ? +activeProfile.grade : null;
+  const mosi = parseMosiB(whole, grade).concat(parseMosiC(whole));
+  return { type: 'kokai', rows, mosi };
+}
+
+// ------------------------------------------------------------
+// B：小6合否判定学力テスト・小5志望校判定模試・小4実力テスト
+//   公開とちがって科目に［全体順位］が付かず、全部が「偏差値＋得点」の2段。
+//   代わりに順位（n/N）が2科・3科・4科の区切りになるので、それで切り分ける。
+// ------------------------------------------------------------
+function parseMosiB(t, grade) {
+  const b0 = t.search(/判定学力テスト|判定模試|実力テスト/);
+  if (b0 < 0) return [];
+  let body = t.slice(b0);
+  const c0 = body.search(/各種模試/);
+  const head = body.slice(0, body.search(/\n/) + 1 || 60);
+  if (c0 > 0) body = body.slice(0, c0);
+  // 見出し「小6合否判定学力テスト・小5志望校判定模試・小4実力テスト」から学年に合う名前を選ぶ
+  let name = '判定テスト';
+  const cands = head.split(/[・､、]/).map(x => x.trim()).filter(x => /テスト|模試/.test(x));
+  const hit = grade ? cands.find(x => x.startsWith('小' + grade)) : null;
+  if (hit) name = hit.replace(/^小\d\s*/, '');
+  else if (cands.length === 1) name = cands[0].replace(/^小\d\s*/, '');
+
+  const rows = [];
+  for (const blk of dateBlocks(body)) {
+    const T = tokenize(blk.body);
+    let i = 0;
+    const at = d => (T[i + d] ? T[i + d].k : '');
+    // 順位(P)が来るまで「偏差値＋得点」の組を読む
+    const group = () => {
+      const g = [];
+      while (at(0) === 'D' && at(1) === 'S') { g.push({ dev: T[i].v, score: T[i + 1].v, rank: null }); i += 2; }
+      let r = '';
+      if (at(0) === 'P') { r = T[i].v; i++; if (at(0) === 'G') i++; }
+      return { g, r };
+    };
+    const g1 = group(), g2 = group(), g3 = group();
+    if (g1.g.length < 2) continue;                 // 国語・算数が読めなければ行ではない
+    const rec = blankMosi(blk.date, name);
+    rec.koku = g1.g[0]; rec.san = g1.g[1];
+    if (g1.g[2]) { rec.avg2 = { dev: g1.g[2].dev, score: g1.g[2].score }; rec.rank2 = g1.r; }
+    if (g2.g[0]) rec.ri = g2.g[0];
+    if (g2.g[1]) { rec.avg3 = { dev: g2.g[1].dev, score: g2.g[1].score }; rec.rank3 = g2.r; }
+    if (g3.g[0]) rec.sha = g3.g[0];
+    if (g3.g[1]) { rec.avg4 = { dev: g3.g[1].dev, score: g3.g[1].score }; rec.rank4 = g3.r; }
+    rows.push(rec);
+  }
+  return rows;
+}
+
+// ------------------------------------------------------------
+// C：各種模試（灘中日本一模擬入試・灘中チャレンジテストなど）
+//   偏差値は無く「◯点／◯位」だけ。合計は「◯点／順位/受験者数」。
+//   空欄が多く列の位置が読めないので、点と順位の組を出てきた順に
+//   国語→算数→理科→社会と当てはめる（多すぎる時は取り込まない）。
+// ------------------------------------------------------------
+function parseMosiC(t) {
+  const c0 = t.search(/各種模試/);
+  if (c0 < 0) return [];
+  const rows = [];
+  for (const blk of dateBlocks(t.slice(c0))) {
+    const pairs = [];   // {score, rank}
+    let total = null;
+    const re = /(\d+)\s*点[\s\S]{0,3}?(?:(\d+)\s*位|(\d+)\s*\/\s*(\d+))/g;
+    let m;
+    while ((m = re.exec(blk.body)) !== null) {
+      if (m[2] != null) pairs.push({ score: +m[1], rank: +m[2] });
+      else total = { score: +m[1], rank: `${+m[3]}/${+m[4]}` };
+    }
+    if (!pairs.length && !total) continue;
+    if (pairs.length > 4) continue;                // どの科目か決められないので見送る
+    // テスト名＝数字でない文字が残る行
+    const name = blk.body.split('\n')
+      .filter(l => /[^\d.,()\[\]\/\s\-–—点位]/.test(l))
+      .map(l => l.replace(/\d+\s*点|\d+\s*位|\d+\s*\/\s*\d+/g, '').replace(/^[\s\-–—]+/, '').replace(/[\s\-–—]+$/, ''))
+      .filter(Boolean).join('') || '模試';
+    const rec = blankMosi(blk.date, name);
+    ['koku', 'san', 'ri', 'sha'].forEach((k, i) => { if (pairs[i]) rec[k] = { dev: null, score: pairs[i].score, rank: pairs[i].rank }; });
+    if (total) {
+      const key = pairs.length >= 4 ? 'avg4' : pairs.length >= 3 ? 'avg3' : 'avg2';
+      rec[key] = { dev: null, score: total.score };
+      rec[key === 'avg4' ? 'rank4' : key === 'avg3' ? 'rank3' : 'rank2'] = total.rank;
+    }
+    rows.push(rec);
+  }
+  return rows;
+}
+
+// 「2025/11/23」で始まる行ごとに1件分として切り出す
+function dateBlocks(t) {
+  const D = /^(\d{4})\s*[\/年-]\s*(\d{1,2})\s*[\/月-]\s*(\d{1,2})/;
+  const out = [];
+  let cur = null;
+  for (const ln of t.split('\n')) {
+    const m = ln.match(D);
+    if (m) {
+      const pad = v => String(+v).padStart(2, '0');
+      cur = { date: `${m[1]}-${pad(m[2])}-${pad(m[3])}`, body: [ln.replace(D, '')] };
+      out.push(cur);
+    } else if (cur) cur.body.push(ln);
+  }
+  return out.map(b => ({ date: b.date, body: b.body.join('\n') }));
+}
+function tokenize(body) {
+  const T = [];
+  let m;
+  KOKAI_TOK.lastIndex = 0;
+  while ((m = KOKAI_TOK.exec(body)) !== null) {
+    if (m[1] != null) T.push({ k: 'G' });
+    else if (m[3] != null) T.push({ k: 'S', v: +m[3] });
+    else if (m[4] != null) T.push({ k: 'R', v: +m[4] });
+    else if (m[5] != null) T.push({ k: 'P', v: `${+m[5]}/${+m[6]}` });
+    else if (m[7] != null) T.push({ k: 'D', v: +m[7] });
+  }
+  return T;
+}
+function blankMosi(date, name) {
+  const z = () => ({ dev: null, score: null, rank: null });
+  return {
+    id: uid(), date, name,
+    koku: z(), san: z(), ri: z(), sha: z(),
+    avg2: { dev: null, score: null }, rank2: '',
+    avg3: { dev: null, score: null }, rank3: '',
+    avg4: { dev: null, score: null }, rank4: '',
+  };
+}
+
+function kokaiRow(ym, body) {
+  const T = tokenize(body);
+  let i = 0;
+  const at = d => (T[i + d] ? T[i + d].k : '');
+  const isSubj = () => at(0) === 'D' && at(1) === 'S' && at(2) === 'R';
+  const isAvg = () => at(0) === 'D' && at(1) === 'S';
+  const subj = () => { const o = { dev: T[i].v, score: T[i + 1].v, rank: T[i + 2].v }; i += 3; return o; };
+  const avg = () => { const o = { dev: T[i].v, score: T[i + 1].v }; i += 2; return o; };
+  const rank = () => { if (at(0) !== 'P') return ''; const v = T[i].v; i++; if (at(0) === 'G') i++; return v; };
+
+  if (!isSubj()) return null;              // 国語が読めなければ公開の行ではない
+  const koku = subj();
+  const san = isSubj() ? subj() : null;
+  const a2 = isAvg() ? avg() : null;
+  const r2 = rank();
+  let ri = null, a3 = null, r3 = null, sha = null, a4 = null, r4 = null, kij = null;
+  if (isSubj()) { ri = subj(); if (isAvg()) a3 = avg(); r3 = rank(); }
+  if (isSubj()) { sha = subj(); if (isAvg()) a4 = avg(); r4 = rank(); }
+  if (isAvg()) kij = avg();                // 国語記述（偏差値＋得点）
+
+  // 教室・クラスは数字以外が残る行。「－ ○○」「(59) ○○」のように
+  // 空欄印や得点とくっついてくるので、数値の書き方を取り除いてから拾う
+  const cls = body.split('\n')
+    .filter(l => /[^\d.,()\[\]\/\s\-–—]/.test(l))
+    .map(l => l.replace(/\(\d+(?:\.\d+)?(?:\s*\/\s*\d+)?\)|\[\d+\]|\d+\s*\/\s*\d+|\d+\.\d+/g, '')
+                .replace(/^[\s\-–—]+/, '').replace(/[\s\-–—]+$/, ''))
+    .filter(Boolean).join('');
+
+  return {
+    ym, class: cls,
+    koku, san: san || { dev: null, score: null, rank: null }, ri: ri || { dev: null, score: null, rank: null },
+    sha: sha || { dev: null, score: null, rank: null },
+    avg3: { dev: a3 ? a3.dev : null }, rank3: r3 || '',
+    avg2: { dev: a2 ? a2.dev : null }, rank2: r2 || '',
+    avg4: { dev: a4 ? a4.dev : null }, rank4: r4 || '',
+    kijutsu: { dev: kij ? kij.dev : null, score: kij ? kij.score : null },
+  };
+}
+
+// マスター個人票（A）を解析する。取り込むのは「あなたの成績」の行と最下段の「平均」の行だけ。
+function parseKojinhyoA(raw, kind) {
+  kind = kind || 'kojinA';
+  const WORDS = KOJIN_KIND[kind].words;
+  const t = normText(raw);
+  const lines = t.split('\n').map(s => s.trim()).filter(s => s);
+  const r = { type: kind, month: null, grade: null, course: KOJIN_KIND[kind].course, tests: [], fuku: null, kokai: null, total: null, rank: null };
+
+  // ページ全体をコピー（Ctrl+A→Ctrl+C）しても効くよう、「あなたの成績」の行を軸にして
+  // 見出しはその手前から、クラス平均はその後ろから探す。表以外の文字が付いてきても迷わない。
+  const meIdx = lines.findIndex(l => l.includes('あなたの成績'));
+  const headTo = meIdx >= 0 ? meIdx : lines.length;
+  // 見出しは「あなたの成績」より上を全部さかのぼって探す。クラス内順位表では
+  // 他の子の行が20行以上並ぶことがあり（最レ25人・講習22人など）、範囲を狭めると
+  // 月・日・科目・テストNo. の行に届かず1件も読めなくなる。
+  // 下から上へ探して最初に見つかった行を採るので、いちばん近い＝その表の見出しになる。
+  const headFrom = 0;
+  // 軸の手前でいちばん近い行を採る（見つからなければ後ろも探す）
+  const pick = test => {
+    for (let i = headTo - 1; i >= headFrom; i--) if (test(lines[i])) return lines[i];
+    return lines.slice(headTo).find(test) || '';
+  };
+  const near = meIdx >= 0 ? lines.slice(headFrom, meIdx + 1).join('\n') : t;
+  // 表の真上にある見出しが正しいので、いちばん最後（＝表に近い方）の書き方を採る。
+  // ページ全体をコピーすると別の表の「6月度」などが上に紛れ込むため。
+  const lastNum = (s, src) => {
+    const g = new RegExp(src, 'g'); let m, last = null;
+    while ((m = g.exec(s)) !== null) last = m;
+    return last ? +last[1] : null;
+  };
+  r.month = lastNum(near, '(\\d{1,2})\\s*月度');
+  if (r.month == null) r.month = lastNum(t, '(\\d{1,2})\\s*月度');
+  r.grade = lastNum(near, '小\\s*([1-6])');
+  if (r.grade == null) r.grade = lastNum(t, '小\\s*([1-6])');
+
+  const months = numsOf(pick(l => /^月[\s\d]/.test(l)));
+  const days = numsOf(pick(l => /^日[\s\d]/.test(l)));
+  // テストNo.の欄は「実」（実力テスト）のことがある。マスの並びのまま読み、数でなければ空にする
+  const noLine = pick(l => /^テストNo/.test(l));
+  const noCells = noLine.replace(/^テストNo\.?/, '').trim().split(/\s+/)
+    .map(v => /^\d+$/.test(v) ? +v : null);
+  const nos = numsOf(noLine);
+  // 科目行：先頭が「科目」で、教科名が並ぶ行
+  const subjLine = pick(l => /^科目/.test(l) && WORDS.some(w => l.includes(w)));
+  const subjects = (subjLine.match(new RegExp(WORDS.join('|'), 'g')) || []);
+
+  // 列数＝日付・科目・No.のうち最も多く取れた数
+  let meNums = [];
+  const n = Math.max(days.length, subjects.length, nos.length);
+  // マスの並びで読めた分がそろっていれば、そちらを優先（「実」を空として残せる）
+  const noList = noCells.length >= n ? noCells.slice(0, n) : nos;
+  if (meIdx >= 0) {
+    meNums = numsOf(lines[meIdx]);
+    // コピーで1行が折れているときだけ、続きの行を足して補う
+    for (let k = 1; k <= 3 && meNums.length < n + 4 && meIdx + k < lines.length; k++) {
+      const nx = lines[meIdx + k];
+      if (/あなた|^平均/.test(nx) || !/\d/.test(nx)) break;
+      meNums = meNums.concat(numsOf(nx));
+    }
+  }
+  // クラス平均の行。クラス内順位表には他の子の行も並ぶので、
+  // 自分の行より後ろにある最初の「平均」行（数値2つ以上）を採る。
+  let avgNums = [];
+  for (let i = (meIdx >= 0 ? meIdx + 1 : 0); i < lines.length; i++) {
+    if (/^平均[\s\d]/.test(lines[i])) { const v = numsOf(lines[i]); if (v.length >= 2) { avgNums = v; break; } }
+  }
+  if (!avgNums.length) {   // 自分の行より前にある形なら、そちらから探す
+    for (const l of lines) {
+      if (/^平均[\s\d]/.test(l)) { const v = numsOf(l); if (v.length >= 2) avgNums = v; }
+    }
+  }
+
+  // 「あなたの成績」の並びは 各テストの点 … 合計・科目別(平均/順位)…・復テ平均・公開平均・総計・順位。
+  // 末尾4つ（復テ平均/公開平均/総計/順位）は必ずあるので、後ろから確定させる。
+  // 講習会は「平均」と「順位」の2つだけ、ほかは 復テ平均・公開・総計・順位 の4つ
+  const TAIL = KOJIN_KIND[kind].tail || 4;
+  if (meNums.length >= n + TAIL) {
+    const tail = meNums.slice(-TAIL);
+    if (TAIL === 2) { r.fuku = tail[0]; r.rank = tail[1]; }
+    else { r.fuku = tail[0]; r.kokai = tail[1]; r.total = tail[2]; r.rank = tail[3]; }
+  }
+  const scores = meNums.slice(0, n);
+  // 「あなたの成績」の並びは 各列の点 → 合計 →（科目別の平均・順位）×列数 → 末尾4つ。
+  // 数が丁度その形なら、科目ごとのクラス内順位も取れる。
+  if (meNums.length === 3 * n + 5) {
+    const mid = meNums.slice(n + 1, meNums.length - 4);
+    r.subjRanks = [];
+    for (let i = 0; i < n; i++) r.subjRanks.push(mid[2 * i + 1] != null ? mid[2 * i + 1] : null);
+  }
+
+  for (let i = 0; i < n; i++) {
+    r.tests.push({
+      // 月は表がセル結合で1回しか書かないことが多い。数が合う時だけ採用し、
+      // 足りなければ後で日付の並びと月度の期間から組み立てる（relabelMonths）
+      month: months.length === n ? months[i] : null,
+      day: days[i] != null ? days[i] : null,
+      subject: subjects[i] || '',
+      no: noList[i] != null ? noList[i] : null,
+      score: scores[i] != null ? scores[i] : null,
+      avg: avgNums[i] != null ? avgNums[i] : null,
+    });
+  }
+  r.monthsFromSheet = months.length === n;
+  // 講習の名前（春期＝3〜4月／夏期＝7〜8月／冬期＝12〜1月）
+  const mTerm = t.match(/([春夏冬])[期季]\s*講習/);
+  if (mTerm) r.term = mTerm[1] + '期講習';
+  else if (kind === 'koushuu') {
+    const m0 = (r.tests.find(x => x.month) || {}).month;
+    if (m0 === 3 || m0 === 4) r.term = '春期講習';
+    else if (m0 === 7 || m0 === 8) r.term = '夏期講習';
+    else if (m0 === 12 || m0 === 1) r.term = '冬期講習';
+  }
+  return r;
+}
+
+// 個人票には年が印字されないので推定する。
+// 印字されている学年が、いま登録してるお子さんの学年とちがう（＝昔の記録をあとから取り込んでいる）ときは、
+// 「今日」を基準にすると大きくズレるので、学年の差から年度を逆算する方を優先する。
+function guessYear(month, kind, sheetGrade) {
+  const today = new Date().toISOString().slice(0, 10);
+  // 「今がどの月度か」で比べる。8月度は7/6から始まるので、
+  // 7月中に8月度の個人票が出ることがある（暦月で比べると前年にしてしまう）
+  const cur = (KOJIN_KIND[kind] && KOJIN_KIND[kind].cal) ? today.slice(0, 7) : ymOfDate(today);
+  const y = +cur.slice(0, 4), m = +cur.slice(5, 7);
+  const myGrade = activeProfile && +activeProfile.grade;
+  if (sheetGrade && myGrade && sheetGrade !== myGrade) {
+    const curNendo = m >= 2 ? y : y - 1;   // 浜学園の今の年度（2月はじまり）
+    return curNendo - (myGrade - sheetGrade);
+  }
+  if (!month) return y;
+  return month > m ? y - 1 : y;
+}
+
+let pvData = null, pasteRaw = '';
+function openPasteSheet() {
+  pvData = null;
+  $('pasteBox').value = '';
+  $('pastePrev').style.display = 'none';
+  setPasteStatus('アプリが浜学園にログインすることはありません。貼り付けた文字だけを読み取ります。', '');
+  $('pasteSheet').classList.add('open');
+}
+function setPasteStatus(msg, kind) {
+  const p = $('pasteStatus');
+  p.textContent = msg;
+  p.className = 'pNote' + (kind ? ' ' + kind : '');
+}
+
+$('pasteParse').onclick = () => {
+  const raw = $('pasteBox').value.replace(/^﻿/, '').trim();
+  if (!raw) { setPasteStatus('先に成績表を貼り付けてください。', 'ng'); return; }
+  runParse(raw, detectSheetType(raw));
+};
+// 種類を選び直したら、貼ってある文字をその読み方でもう一度解析する
+$('pvType').onchange = () => {
+  const raw = $('pasteBox').value.trim();
+  if (raw) runParse(raw, $('pvType').value);
+};
+
+function runParse(raw, type) {
+  pasteRaw = raw;
+  if (type === 'sokuho') {
+    const d = parseSokuho(raw);
+    if (!d.rows.length) {
+      setPasteStatus('復習テストの一覧が読み取れませんでした。「年度」の見出しから下を、表ごと選んでコピーし直してみてください。', 'ng');
+      $('pastePrev').style.display = 'none';
+      return;
+    }
+    pvData = d;
+    renderPastePreview(d);
+    const parts = [`${d.rows.length}件`];
+    if (d.plan.add.length) parts.push(`新しい回${d.plan.add.length}件`);
+    if (d.plan.update.length) parts.push(`記録済み${d.plan.update.length}件に順位を追加`);
+    setPasteStatus('読み取りました：' + parts.join(' ／ ') + '。', 'ok');
+    return;
+  }
+  if (!KOJIN_KIND[type] && type !== 'kokai') {
+    setPasteStatus('この成績表はまだ対応していません（今はマスター個人票Aと公開学力テスト）。ほかの成績表は順に追加します。', 'ng');
+    $('pastePrev').style.display = 'none';
+    return;
+  }
+  if (type === 'kokai') {
+    const d = parseKokai(raw);
+    if (!d.rows.length && !d.mosi.length) {
+      setPasteStatus('公開学力テストの表が読み取れませんでした。「実施月」の見出しから下を、表ごと選んでコピーし直してみてください。', 'ng');
+      $('pastePrev').style.display = 'none';
+      return;
+    }
+    pvData = d;
+    renderPastePreview(d);
+    const parts = [];
+    if (d.rows.length) parts.push(`公開学力テスト${d.rows.length}ヶ月分（${ymLabel(d.rows[0].ym)}〜${ymLabel(d.rows[d.rows.length - 1].ym)}）`);
+    if (d.mosi.length) parts.push(`模試${d.mosi.length}件`);
+    setPasteStatus('読み取りました：' + parts.join(' ／ ') + '。', 'ok');
+    return;
+  }
+  const d = parseKojinhyoA(raw, type);
+  const got = d.tests.filter(t => t.score != null).length;
+  if (!got && d.total == null) {
+    setPasteStatus('表の中身が読み取れませんでした。表の左上から右下まで、見出しの行（月・日・科目・テストNo.）ごと選んでコピーし直してみてください。', 'ng');
+    $('pastePrev').style.display = 'none';
+    return;
+  }
+  pvData = d;
+  renderPastePreview(d);
+  setPasteStatus(`読み取りました：${KOJIN_KIND[type].testLabel}${got}件${d.total != null ? ' ／ 総計' + d.total : ''}。おかしい所は下で直せます。`, 'ok');
+}
+
+function renderPastePreview(d) {
+  $('pvType').value = d.type;
+  if (d.type === 'sokuho') return renderSokuhoPreview(d);
+  const kojin = !!KOJIN_KIND[d.type];
+  const KK = KOJIN_KIND[d.type] || KOJIN_KIND.kojinA;
+  $('pvKojin').style.display = kojin ? '' : 'none';
+  $('pvKokaiWrap').style.display = kojin ? 'none' : '';
+  $('pvSokWrap').style.display = 'none';
+  $('pvYearWrap').style.display = kojin ? '' : 'none';   // 公開は月ごとに年が入っている
+  $('pvYearWarn').style.display = 'none';
+  // 公開は月数が多いので一覧で確認だけ。直したい月は取り込んだ後に一覧からタップして編集できる
+  $('pvTitle').textContent = kojin ? '読み取った内容（直せます）' : '読み取った内容';
+  if (!kojin) { renderKokaiPreview(d); $('pastePrev').style.display = ''; return; }
+  $('pvYear').value = guessYear(d.month, d.type, d.grade);
+  $('pvYearWarn').style.display = d.grade ? 'none' : '';   // 学年も印字されていない個人票は年度の確証が無い
+  $('pvYm').value = d.month || '';
+  $('pvCourse').value = d.course || 'マスター';
+  const isK = d.type === 'koushuu';
+  $('pvYmRow').style.display = isK ? 'none' : '';
+  $('pvTermRow').style.display = isK ? '' : 'none';
+  $('pvKokaiBox').style.display = isK ? 'none' : '';
+  $('pvTotalBox').style.display = isK ? 'none' : '';
+  if (isK) $('pvTerm').value = d.term || '春期講習';
+  $('pvNoNote').style.display = isK ? '' : 'none';
+  $('pvTestsHead').textContent = KK.testLabel;
+  $('pvFukuLabel').textContent = KK.fukuLabel;
+  $('pvKokaiLabel').textContent = KK.kokaiLabel;
+  $('pvTotalLabel').textContent = KK.totalLabel;
+  $('pvFuku').value = d.fuku != null ? d.fuku : '';
+  $('pvKokai').value = d.kokai != null ? d.kokai : '';
+  $('pvTotal').value = d.total != null ? d.total : '';
+  $('pvRank').value = d.rank != null ? d.rank : '';
+
+  const miss = v => (v == null || v === '') ? ' miss' : '';
+  let h = '<span class="pvTh">月/日</span><span class="pvTh">科目</span><span class="pvTh">No.</span><span class="pvTh">自分</span><span class="pvTh">クラス平均</span>';
+  d.tests.forEach((t, i) => {
+    h += `<input class="pvIn${miss(t.day)}" id="pvMd${i}" value="${t.month || ''}/${t.day || ''}" placeholder="6/16">
+      <select class="pvIn" id="pvSj${i}">${KK.words.map(w => `<option${w === t.subject ? ' selected' : ''}>${w}</option>`).join('')}</select>
+      <input class="pvIn${d.type === 'koushuu' ? '' : miss(t.no)}" id="pvNo${i}" type="number" value="${t.no != null ? t.no : ''}"${d.type === 'koushuu' ? ' placeholder="実力"' : ''}>
+      <input class="pvIn${miss(t.score)}" id="pvSc${i}" type="number" value="${t.score != null ? t.score : ''}">
+      <input class="pvIn${miss(t.avg)}" id="pvAv${i}" type="number" step="0.1" value="${t.avg != null ? t.avg : ''}">`;
+  });
+  $('pvTests').innerHTML = h;
+  relabelMonths();
+  $('pastePrev').style.display = '';
+}
+
+// 速報の1行が何の講座か（画面に出す名前）
+function sokLabel(r) {
+  if (r.kind === 'saire') return '最レ算数 ' + (r.part === 'keisan' ? '計算' : '復習');
+  if (r.kind === 'saikoku') return '最レ国語';
+  return r.subject;
+}
+// 速報のプレビュー。どの回が新しく入り、どれが順位だけ足されるのかを見せる
+function renderSokuhoPreview(d) {
+  $('pvKojin').style.display = 'none';
+  $('pvKokaiWrap').style.display = 'none';
+  $('pvYearWrap').style.display = 'none';
+  $('pvSokWrap').style.display = '';
+  $('pvTitle').textContent = '読み取った内容';
+  const today = new Date().toISOString().slice(0, 10);
+  $('pvSokYmFv').value = ymOfDate(today);
+  $('pvSokYmSv').value = ymOfDate(today);          // 最レ算数はマスターと同じ16日〆
+  $('pvSokYmKv').value = today.slice(0, 7);        // 最レ国語は暦月
+
+  const line = r => {
+    const av = r.avg != null ? `平均${r.avg}` : '';
+    const rk = r.rank != null ? `クラス${r.rank}位${r.rankN ? '/' + r.rankN + '人' : ''}` : '';
+    const al = r.allRank != null ? `全体${r.allRank}位${r.allN ? '/' + r.allN + '人' : ''}` : '';
+    return `<div class="pvK"><div class="m">${sokLabel(r)} No.${r.no}<span>${r.month ? r.month + '月' : ''}${r.cls ? '・' + r.cls : ''}</span></div>
+      <div class="s">${r.score != null ? r.score + '点' : '—'}　${av}　${rk}${al ? '<br>' + al : ''}</div></div>`;
+  };
+  const sec = (title, arr, note) => arr.length
+    ? `<p class="pvHead">${title}（${arr.length}件）</p>${note ? `<p class="pNote">${note}</p>` : ''}${arr.map(line).join('')}` : '';
+
+  $('pvSokList').innerHTML =
+    sec('新しく記録する回', d.plan.add, '下の月度に入ります。日付は個人票を取り込んだときに埋まります。')
+    + sec('記録済み（クラス順位などを追加）', d.plan.update.map(u => u.r), '点数とクラス平均は個人票の確定値をそのまま残します。')
+    + sec('取り込まない回', d.plan.skip, '日付も月度も分からないため見送ります。個人票（A）を取り込むと入ります。');
+  const has = k => d.plan.add.some(r => r.kind === k);
+  $('pvSokYmF').style.display = has('master') ? '' : 'none';
+  $('pvSokYmS').style.display = has('saire') ? '' : 'none';
+  $('pvSokYmK').style.display = has('saikoku') ? '' : 'none';
+  $('pastePrev').style.display = '';
+}
+
+// 公開は月がたくさん並ぶ。1件ずつ直すのは大変なので確認用の一覧にして、
+// 直したい月は取り込んだ後に一覧からタップして編集してもらう。
+function renderKokaiPreview(d) {
+  const sc = o => (o && o.dev != null) ? `${o.dev}${o.score != null ? `(${o.score})` : ''}` : '—';
+  $('pvKList').innerHTML = d.rows.map(k => {
+    const subj = [['国', k.koku], ['算', k.san], ['理', k.ri], ['社', k.sha]]
+      .filter(([, o]) => o && o.dev != null).map(([n, o]) => `${n} ${sc(o)}`).join('・');
+    const av = [['4科', k.avg4, k.rank4], ['3科', k.avg3, k.rank3], ['2科', k.avg2, k.rank2]]
+      .filter(([, a]) => a && a.dev != null)
+      .map(([n, a, r]) => `${n} ${a.dev}${r ? `（${r}）` : ''}`).join('　');
+    const kij = k.kijutsu && k.kijutsu.dev != null ? `　記述 ${k.kijutsu.dev}(${k.kijutsu.score})` : '';
+    return `<div class="pvK"><div class="m">${ymLabel(k.ym)}<span>${k.class || 'クラス不明'}</span></div>
+      <div class="s">${subj || '—'}<br>${av}${kij}</div></div>`;
+  }).join('');
+  // 同じページに載っている判定テスト・各種模試
+  $('pvMList').innerHTML = d.mosi.map(t => {
+    const one = (n, o) => (!o || (o.dev == null && o.score == null)) ? ''
+      : (o.dev != null ? `${n} ${o.dev}${o.score != null ? `(${o.score})` : ''}`
+                       : `${n} ${o.score}点${o.rank != null ? `(${o.rank}位)` : ''}`);
+    const subj = [one('国', t.koku), one('算', t.san), one('理', t.ri), one('社', t.sha)].filter(Boolean).join('・');
+    const tot = [['4科', t.avg4, t.rank4], ['3科', t.avg3, t.rank3], ['2科', t.avg2, t.rank2]]
+      .filter(([, a]) => a && (a.dev != null || a.score != null))
+      .map(([n, a, r]) => `${n} ${a.dev != null ? a.dev : ''}${a.score != null ? `${a.dev != null ? '（' : ''}${a.score}点${a.dev != null ? '）' : ''}` : ''}${r ? ` ${r}` : ''}`).join('　');
+    return `<div class="pvK"><div class="m">${t.date.replace(/-/g, '/')}<span>${t.name}</span></div>
+      <div class="s">${subj || '—'}${tot ? '<br>' + tot : ''}</div></div>`;
+  }).join('');
+  $('pvMWrap').style.display = d.mosi.length ? '' : 'none';
+  $('pvKWrap').style.display = d.rows.length ? '' : 'none';
+}
+
+// 個人票は「月」をセル結合で1回しか書かないので、コピーすると月が落ちる。
+// 復習テストは日付順に並ぶので、月度の期間の初日から始めて
+// 「日が前より小さくなったら翌月」と送っていけば月が確定する。
+function relabelMonths() {
+  if (!pvData || pvData.type === 'kokai' || pvData.type === 'sokuho') return;
+  if (pvData.monthsFromSheet) return;         // 表に月がそろっていればそのまま
+  if (pvData.type === 'koushuu') {            // 講習は月度が無いので最初の月から送る
+    let m0 = (pvData.tests.find(t => t.month) || {}).month;
+    if (!m0) return;
+    let prev0 = 0;
+    pvData.tests.forEach((t, i) => {
+      const el = $('pvMd' + i); if (!el) return;
+      const q = (el.value || '').split('/');
+      const day = parseInt(q.length > 1 ? q[1] : q[0], 10);
+      if (!day) return;
+      if (day < prev0) m0 = m0 % 12 + 1;
+      prev0 = day;
+      el.value = `${m0}/${day}`;
+      el.classList.remove('miss');
+    });
+    return;
+  }
+  const year = parseInt($('pvYear').value, 10), mo = parseInt($('pvYm').value, 10);
+  if (!year || !mo) return;
+  const from = kojinWindow(pvData.type, `${year}-${String(mo).padStart(2, '0')}`)[0];
+  // 最初のテストが期間の初日以降なら初月から、そうでなければ翌月から始める
+  const first = pvData.tests.map((t, i) => {
+    const el = $('pvMd' + i); if (!el) return null;
+    const q = (el.value || '').split('/');
+    return parseInt(q.length > 1 ? q[1] : q[0], 10) || null;
+  }).find(v => v);
+  let m = +from.slice(5, 7);
+  if (first != null && first < +from.slice(8, 10)) m = m % 12 + 1;
+  let prev = 0;
+  pvData.tests.forEach((t, i) => {
+    const el = $('pvMd' + i);
+    if (!el) return;
+    const p = (el.value || '').split('/');
+    const day = parseInt(p.length > 1 ? p[1] : p[0], 10);
+    if (!day) return;
+    if (day < prev) m = m % 12 + 1;
+    prev = day;
+    el.value = `${m}/${day}`;
+    el.classList.remove('miss');
+  });
+}
+$('pvYear').onchange = relabelMonths;
+$('pvYm').oninput = relabelMonths;
+
+$('pasteImport').onclick = () => {
+  if (!pvData) return;
+  if (pvData.type === 'kokai') return importKokai();
+  if (pvData.type === 'saireA') return importSaireA();
+  if (pvData.type === 'saikokuA') return importSaikokuA();
+  if (pvData.type === 'nadaA') return importNadaA();
+  if (pvData.type === 'sokuho') return importSokuho();
+  if (pvData.type === 'koushuu') return importKoushuu();
+  const year = parseInt($('pvYear').value, 10);
+  const mo = parseInt($('pvYm').value, 10);
+  if (!year || !mo) { setPasteStatus('年と月度を入れてください。', 'ng'); return; }
+  const course = ($('pvCourse').value || 'マスター').trim();
+  const ym = `${year}-${String(mo).padStart(2, '0')}`;
+  const pad = v => String(v).padStart(2, '0');
+
+  let added = 0;
+  pvData.tests.forEach((t, i) => {
+    const md = ($('pvMd' + i).value || '').split('/');
+    const m = parseInt(md[0], 10), dd = parseInt(md[1], 10);
+    const score = num($('pvSc' + i).value);
+    if (!m || !dd || score == null) return;      // 日付か点が無い行は取り込まない
+    // 個人票の月度は前月16日〜当月15日をまたぐので、月が月度より大きければ前年扱い
+    const y = (m > mo) ? year - 1 : year;
+    const date = `${y}-${pad(m)}-${pad(dd)}`;
+    const subject = $('pvSj' + i).value;
+    const no = num($('pvNo' + i).value);
+    const avg = num($('pvAv' + i).value);
+    // 先に速報で入れておいた同じ回があれば、そこへ日付を入れて確定させる
+    const sk = db.fukushu.findIndex(x => !x.date && x.subject === subject && (x.no ?? null) === (no ?? null));
+    const base = sk >= 0 ? db.fukushu[sk] : null;
+    const rec = Object.assign({}, base, { id: base ? base.id : uid(), date, subject, no, score, avg });
+    delete rec.ym;
+    if (sk >= 0) db.fukushu.splice(sk, 1);
+    // 同じ日付・科目・回は上書き（何度貼っても増えない）
+    const j = db.fukushu.findIndex(x => x.date === date && x.subject === subject && (x.no ?? null) === (no ?? null));
+    if (j >= 0) { rec.id = db.fukushu[j].id; db.fukushu[j] = rec; } else db.fukushu.push(rec);
+    added++;
+  });
+
+  // A表の実物値（復テ平均・公開平均・総計・順位）。ある値だけ書き込む
+  const fuku = num($('pvFuku').value), kokai = num($('pvKokai').value);
+  const total = num($('pvTotal').value), rank = num($('pvRank').value);
+  if (fuku != null || kokai != null || total != null || rank != null) {
+    const k = db.atotal.findIndex(x => (x.course || 'マスター') === course && x.ym === ym);
+    const rec = k >= 0 ? db.atotal[k] : { id: uid(), ym, course };
+    if (fuku != null) rec.fuku = fuku;
+    if (kokai != null) rec.kokai = kokai;
+    if (total != null) rec.total = total;
+    if (rank != null) rec.rank = rank;
+    if (k < 0) db.atotal.push(rec);
+  }
+
+  save();
+  $('pastePrev').style.display = 'none';
+  $('pasteBox').value = '';
+  pvData = null;
+  setPasteStatus(`✅ 取り込みました！ 復習テスト${added}件・${ym}のまとめを保存しました。`, 'ok');
+  render();
+};
+
+// 講習会の個人票の取り込み。月度が無いので、年度と月日から日付を組む。
+// 浜学園の年度は2月はじまりなので、1月のテストは翌年になる。
+function importKoushuu() {
+  const nendo = parseInt($('pvYear').value, 10);
+  const term = ($('pvTerm').value || '講習').trim();
+  if (!nendo) { setPasteStatus('年度を入れてください。', 'ng'); return; }
+  const pad = v => String(v).padStart(2, '0');
+
+  let added = 0;
+  pvData.tests.forEach((t, i) => {
+    const md = ($('pvMd' + i).value || '').split('/');
+    const m = parseInt(md[0], 10), dd = parseInt(md[1], 10);
+    const score = num($('pvSc' + i).value);
+    if (!m || !dd || score == null) return;
+    const y = m >= 2 ? nendo : nendo + 1;
+    const date = `${y}-${pad(m)}-${pad(dd)}`;
+    const subject = $('pvSj' + i).value;
+    const no = num($('pvNo' + i).value);
+    const avg = num($('pvAv' + i).value);
+    const j = db.koushuu.findIndex(x => x.date === date && x.subject === subject && (x.no ?? null) === (no ?? null));
+    const rec = { id: j >= 0 ? db.koushuu[j].id : uid(), date, subject, no, score, avg, term };
+    if (j >= 0) db.koushuu[j] = rec; else db.koushuu.push(rec);
+    added++;
+  });
+  db.koushuu.sort((a, b) => a.date.localeCompare(b.date));
+
+  // まとめ（平均と順位）は講習ごとにひとつ。年度（入力してもらった年）に直接ひもづける
+  // （テストの日付から逆算する持ち方だと、記録の有無や順番でズレやすいため）。
+  const fuku = num($('pvFuku').value), rank = num($('pvRank').value);
+  if (fuku != null || rank != null) {
+    const k = db.atotal.findIndex(x => x.kouNendo === nendo && (x.course || '') === term);
+    const rec = k >= 0 ? db.atotal[k] : { id: uid(), ym: `${nendo}-07`, course: term, kouNendo: nendo };
+    if (fuku != null) rec.fuku = fuku;
+    if (rank != null) rec.rank = rank;
+    if (k < 0) db.atotal.push(rec);
+  }
+
+  save();
+  $('pastePrev').style.display = 'none';
+  $('pasteBox').value = '';
+  pvData = null;
+  setPasteStatus(`✅ 取り込みました！ ${term}のテスト${added}件を保存しました。`, 'ok');
+  render();
+}
+
+// 速報の取り込み。新しい回は月度だけを持った記録として足し、
+// すでにある回にはクラス順位・全体順位を書き足す。
+function importSokuho() {
+  const plan = pvData.plan;
+  const YM = {
+    master: ($('pvSokYmFv').value || '').trim(),
+    saire: ($('pvSokYmSv').value || '').trim(),
+    saikoku: ($('pvSokYmKv').value || '').trim(),
+  };
+  for (const k of ['master', 'saire', 'saikoku']) {
+    if (plan.add.some(r => r.kind === k) && !/^\d{4}-\d{2}$/.test(YM[k])) {
+      setPasteStatus('月度を「2026-08」の形で入れてください。', 'ng'); return;
+    }
+  }
+  // 最レ算数は計算・復習で欄名が変わる（keisanRank / fukushuRank …）
+  const pre = r => r.kind === 'saire' ? r.part : '';
+  const K = (r, name) => pre(r) ? pre(r) + name[0].toUpperCase() + name.slice(1) : name;
+  const extra = r => {
+    const o = {};
+    if (r.rank != null) o[K(r, 'rank')] = r.rank;
+    if (r.rankN != null) o[K(r, 'rankN')] = r.rankN;
+    if (r.allAvg != null) o[K(r, 'allAvg')] = r.allAvg;
+    if (r.allRank != null) o[K(r, 'allRank')] = r.allRank;
+    if (r.allN != null) o[K(r, 'allN')] = r.allN;
+    if (r.cls) o.cls = r.cls;
+    return o;
+  };
+  const arrOf = k => k === 'master' ? db.fukushu : k === 'saire' ? db.saire : db.saikoku;
+  // その講座で「点」と「クラス平均」がどの欄に入るか
+  const scoreKey = r => r.kind === 'saire' ? r.part : 'score';
+  const avgKey = r => r.kind === 'saire' ? r.part + 'Avg' : 'avg';
+
+  for (const u of plan.update) {
+    const arr = arrOf(u.r.kind);
+    const i = arr.findIndex(x => x.id === u.id);
+    if (i < 0) continue;
+    const cur = arr[i];
+    // 点とクラス平均は個人票（確定値）が入っていればそのまま
+    const fill = {};
+    const sk = scoreKey(u.r), ak = avgKey(u.r);
+    if ((cur[sk] == null || cur[sk] === '') && u.r.score != null) fill[sk] = u.r.score;
+    if ((cur[ak] == null || cur[ak] === '') && u.r.avg != null) fill[ak] = u.r.avg;
+    arr[i] = Object.assign({}, cur, extra(u.r), fill);
+  }
+  for (const r of plan.add) {
+    const arr = arrOf(r.kind);
+    // 最レ算数は計算と復習が同じ回なので、先に作った記録に足す
+    let rec = r.kind === 'saire' ? arr.find(x => !x.date && x.ym === YM.saire && (x.no ?? null) === r.no) : null;
+    if (!rec) { rec = { id: uid(), ym: YM[r.kind], no: r.no }; if (r.kind === 'master') rec.subject = r.subject; arr.push(rec); }
+    rec[scoreKey(r)] = r.score;
+    if (r.avg != null) rec[avgKey(r)] = r.avg;
+    Object.assign(rec, extra(r));
+  }
+  save();
+  $('pastePrev').style.display = 'none';
+  $('pasteBox').value = '';
+  const n1 = plan.add.length, n2 = plan.update.length, n3 = plan.skip.length;
+  pvData = null;
+  setPasteStatus(`✅ 取り込みました！ 新しい回${n1}件を追加${n2 ? `・記録済み${n2}件に順位を追加` : ''}${n3 ? `（古い${n3}件は日付が分からないので見送りました）` : ''}。`, 'ok');
+  render();
+}
+
+// 灘合の個人票の取り込み。国算理の3列を1回分にまとめる。
+function importNadaA() {
+  const year = parseInt($('pvYear').value, 10);
+  const mo = parseInt($('pvYm').value, 10);
+  if (!year || !mo) { setPasteStatus('年と月度を入れてください。', 'ng'); return; }
+  const ym = `${year}-${String(mo).padStart(2, '0')}`;
+  const pad = v => String(v).padStart(2, '0');
+  const FIELD = { '国語': 'koku', '算数': 'san', '理科': 'ri' };
+
+  const byKey = new Map();
+  pvData.tests.forEach((t, i) => {
+    const md = ($('pvMd' + i).value || '').split('/');
+    const m = parseInt(md[0], 10), dd = parseInt(md[1], 10);
+    const score = num($('pvSc' + i).value);
+    const f = FIELD[$('pvSj' + i).value];
+    if (!m || !dd || score == null || !f) return;
+    const y = (m > mo) ? year - 1 : year;
+    const date = `${y}-${pad(m)}-${pad(dd)}`;
+    const no = num($('pvNo' + i).value);
+    const key = date + '/' + no;
+    if (!byKey.has(key)) byKey.set(key, { date, no });
+    const rec = byKey.get(key);
+    rec[f] = score;
+    const avg = num($('pvAv' + i).value);
+    if (avg != null) rec[f + 'Avg'] = avg;
+    // 科目別のクラス内順位（読み取れたときだけ）
+    const sr = pvData.subjRanks && pvData.subjRanks[i];
+    if (sr != null) rec[f + 'Rank'] = sr;
+  });
+
+  let added = 0;
+  for (const r of byKey.values()) {
+    const i = db.nadago.findIndex(x => x.date === r.date && (x.no ?? null) === (r.no ?? null));
+    const rec = Object.assign({ id: i >= 0 ? db.nadago[i].id : uid() }, i >= 0 ? db.nadago[i] : {}, r);
+    if (i >= 0) db.nadago[i] = rec; else db.nadago.push(rec);
+    added++;
+  }
+  db.nadago.sort((a, b) => a.date.localeCompare(b.date));
+
+  const fuku = num($('pvFuku').value), kokai = num($('pvKokai').value);
+  const total = num($('pvTotal').value), rank = num($('pvRank').value);
+  const course = ($('pvCourse').value || '灘合').trim();
+  if (fuku != null || kokai != null || total != null || rank != null) {
+    const k = db.atotal.findIndex(x => (x.course || 'マスター') === course && x.ym === ym);
+    const rec = k >= 0 ? db.atotal[k] : { id: uid(), ym, course };
+    if (fuku != null) rec.fuku = fuku;
+    if (kokai != null) rec.kokai = kokai;
+    if (total != null) rec.total = total;
+    if (rank != null) rec.rank = rank;
+    if (k < 0) db.atotal.push(rec);
+  }
+
+  save();
+  $('pastePrev').style.display = 'none';
+  $('pasteBox').value = '';
+  pvData = null;
+  setPasteStatus(`✅ 取り込みました！ 灘合${added}回分・${ym}のまとめを保存しました。`, 'ok');
+  render();
+}
+
+// 最レ国語の個人票の取り込み。1回のテスト＝1列（復習100点満点）。
+function importSaikokuA() {
+  const year = parseInt($('pvYear').value, 10);
+  const mo = parseInt($('pvYm').value, 10);
+  if (!year || !mo) { setPasteStatus('年と月度を入れてください。', 'ng'); return; }
+  const ym = `${year}-${String(mo).padStart(2, '0')}`;
+  const pad = v => String(v).padStart(2, '0');
+
+  let added = 0;
+  pvData.tests.forEach((t, i) => {
+    const md = ($('pvMd' + i).value || '').split('/');
+    const m = parseInt(md[0], 10), dd = parseInt(md[1], 10);
+    const score = num($('pvSc' + i).value);
+    if (!m || !dd || score == null) return;
+    const y = (m > mo) ? year - 1 : year;
+    const date = `${y}-${pad(m)}-${pad(dd)}`;
+    const no = num($('pvNo' + i).value);
+    const avg = num($('pvAv' + i).value);
+    // 先に速報で入れておいた同じ回があれば、そこへ日付を入れて確定させる
+    const sk = db.saikoku.findIndex(x => !x.date && (x.no ?? null) === (no ?? null));
+    const base = sk >= 0 ? db.saikoku[sk] : null;
+    if (sk >= 0) db.saikoku.splice(sk, 1);
+    const j = db.saikoku.findIndex(x => x.date === date && (x.no ?? null) === (no ?? null));
+    const rec = Object.assign({}, base || {}, { id: j >= 0 ? db.saikoku[j].id : (base ? base.id : 'k' + date), date, no, score, avg });
+    delete rec.ym;
+    if (j >= 0) db.saikoku[j] = rec; else db.saikoku.push(rec);
+    added++;
+  });
+  db.saikoku.sort((a, b) => a.date.localeCompare(b.date));
+
+  const fuku = num($('pvFuku').value), kokai = num($('pvKokai').value);
+  const total = num($('pvTotal').value), rank = num($('pvRank').value);
+  const course = ($('pvCourse').value || '最レ国語').trim();
+  if (fuku != null || kokai != null || total != null || rank != null) {
+    const k = db.atotal.findIndex(x => (x.course || 'マスター') === course && x.ym === ym);
+    const rec = k >= 0 ? db.atotal[k] : { id: uid(), ym, course };
+    if (fuku != null) rec.fuku = fuku;
+    if (kokai != null) rec.kokai = kokai;
+    if (total != null) rec.total = total;
+    if (rank != null) rec.rank = rank;
+    if (k < 0) db.atotal.push(rec);
+  }
+
+  save();
+  $('pastePrev').style.display = 'none';
+  $('pasteBox').value = '';
+  pvData = null;
+  setPasteStatus(`✅ 取り込みました！ 最レ国語${added}回分・${ym}のまとめを保存しました。`, 'ok');
+  render();
+}
+
+// 最レ算数の個人票の取り込み。1回のテストが「計算」「復習」の2列に分かれているので、
+// 同じ日付・同じテストNo. のものを1件にまとめてから保存する。
+function importSaireA() {
+  const year = parseInt($('pvYear').value, 10);
+  const mo = parseInt($('pvYm').value, 10);
+  if (!year || !mo) { setPasteStatus('年と月度を入れてください。', 'ng'); return; }
+  const ym = `${year}-${String(mo).padStart(2, '0')}`;
+  const pad = v => String(v).padStart(2, '0');
+
+  const byKey = new Map();
+  pvData.tests.forEach((t, i) => {
+    const md = ($('pvMd' + i).value || '').split('/');
+    const m = parseInt(md[0], 10), dd = parseInt(md[1], 10);
+    const score = num($('pvSc' + i).value);
+    if (!m || !dd || score == null) return;
+    const y = (m > mo) ? year - 1 : year;
+    const date = `${y}-${pad(m)}-${pad(dd)}`;
+    const no = num($('pvNo' + i).value);
+    const key = date + '/' + no;
+    if (!byKey.has(key)) byKey.set(key, { date, no });
+    const rec = byKey.get(key);
+    const avg = num($('pvAv' + i).value);
+    if ($('pvSj' + i).value === '計算') { rec.keisan = score; rec.keisanAvg = avg; }
+    else { rec.fukushu = score; rec.fukushuAvg = avg; }
+  });
+
+  let added = 0;
+  for (const r of byKey.values()) {
+    // 先に速報で入れておいた同じ回があれば、そこへ日付を入れて確定させる
+    const sk = db.saire.findIndex(x => !x.date && (x.no ?? null) === (r.no ?? null));
+    const base = sk >= 0 ? db.saire[sk] : null;
+    if (sk >= 0) db.saire.splice(sk, 1);
+    const i = db.saire.findIndex(x => x.date === r.date && (x.no ?? null) === (r.no ?? null));
+    const rec = Object.assign({ id: i >= 0 ? db.saire[i].id : (base ? base.id : 's' + r.date) },
+      base || {}, i >= 0 ? db.saire[i] : {}, r);
+    delete rec.ym;
+    if (i >= 0) db.saire[i] = rec; else db.saire.push(rec);
+    added++;
+  }
+  db.saire.sort((a, b) => a.date.localeCompare(b.date));
+
+  // A表の実物値（復テ平均・公開算数・総計・クラス内順位）
+  const fuku = num($('pvFuku').value), kokai = num($('pvKokai').value);
+  const total = num($('pvTotal').value), rank = num($('pvRank').value);
+  const course = ($('pvCourse').value || '最レ算数').trim();
+  if (fuku != null || kokai != null || total != null || rank != null) {
+    const k = db.atotal.findIndex(x => (x.course || 'マスター') === course && x.ym === ym);
+    const rec = k >= 0 ? db.atotal[k] : { id: uid(), ym, course };
+    if (fuku != null) rec.fuku = fuku;
+    if (kokai != null) rec.kokai = kokai;
+    if (total != null) rec.total = total;
+    if (rank != null) rec.rank = rank;
+    if (k < 0) db.atotal.push(rec);
+  }
+
+  save();
+  $('pastePrev').style.display = 'none';
+  $('pasteBox').value = '';
+  pvData = null;
+  setPasteStatus(`✅ 取り込みました！ 最レ算数${added}回分・${ym}のまとめを保存しました。`, 'ok');
+  render();
+}
+
+// 公開学力テストの取り込み。同じ月は上書き（既存のidを引き継ぐ）。
+// 貼り付けに無い項目（社会など）は、手で入れてあった値を消さないように残す。
+function importKokai() {
+  const keep = (o, n) => {
+    if (!o) return n;
+    const r = {};
+    for (const k of Object.keys(Object.assign({}, o, n))) r[k] = (n && n[k] != null && n[k] !== '') ? n[k] : (o[k] != null ? o[k] : null);
+    return r;
+  };
+  let n = 0;
+  for (const k of pvData.rows) {
+    const old = db.kokai.find(x => x.ym === k.ym);
+    const rec = {
+      id: old ? old.id : uid(), ym: k.ym, class: k.class || (old ? old.class : ''),
+      koku: keep(old && old.koku, k.koku), san: keep(old && old.san, k.san),
+      ri: keep(old && old.ri, k.ri), sha: keep(old && old.sha, k.sha),
+      avg3: keep(old && old.avg3, k.avg3), rank3: k.rank3 || (old ? old.rank3 : ''),
+      avg2: keep(old && old.avg2, k.avg2), rank2: k.rank2 || (old ? old.rank2 : ''),
+      avg4: keep(old && old.avg4, k.avg4), rank4: k.rank4 || (old ? old.rank4 : ''),
+      kijutsu: keep(old && old.kijutsu, k.kijutsu),
+    };
+    db.kokai = db.kokai.filter(x => x.ym !== k.ym);
+    db.kokai.push(rec);
+    n++;
+  }
+  db.kokai.sort((a, b) => a.ym.localeCompare(b.ym));
+
+  // 判定テスト・各種模試は「実施日＋テスト名」で同じものとみなして上書き
+  let mn = 0;
+  for (const t of pvData.mosi) {
+    const i = db.mosi.findIndex(x => x.date === t.date && (x.name || '') === (t.name || ''));
+    if (i >= 0) { t.id = db.mosi[i].id; db.mosi[i] = t; } else db.mosi.push(t);
+    mn++;
+  }
+  db.mosi.sort((a, b) => a.date.localeCompare(b.date));
+
+  save();
+  $('pastePrev').style.display = 'none';
+  $('pasteBox').value = '';
+  pvData = null;
+  const msg = [n ? `公開学力テスト${n}ヶ月分` : '', mn ? `模試${mn}件` : ''].filter(Boolean).join('・');
+  setPasteStatus(`✅ 取り込みました！ ${msg}を保存しました。`, 'ok');
+  render();
+}
+
+// ---------- ナビ ----------
+// チェックした講座のタブだけ表示。マスターを外すと⚖️も隠す
+document.querySelectorAll('#topBar .tab').forEach(b => {
+  const t = b.dataset.tab;
+  if ((t === 'fukushu' || t === 'saire' || t === 'saikoku' || t === 'nadago') && !courseOn(t)) b.style.display = 'none';
+  if (t === 'ab' && !courseOn('fukushu')) b.style.display = 'none';
+});
+// 先頭タブ（⚖️）が非表示なら公開タブを既定にする
+if (document.querySelector('#topBar .tab[data-tab="ab"]').style.display === 'none') {
+  tab = 'kokai';
+  document.querySelector('#topBar .tab[data-tab="ab"]').classList.remove('on');
+  document.querySelector('#topBar .tab[data-tab="kokai"]').classList.add('on');
+}
+
+// お子さん切り替え（兄弟が2人以上のときだけ表示）
+(function initChildSel() {
+  const sel = $('childSel');
+  if (CHILDREN.length < 2) return;
+  sel.innerHTML = CHILDREN.map(c => `<option ${c === activeChild ? 'selected' : ''}>${c}</option>`).join('');
+  sel.style.display = '';
+  sel.onchange = () => {
+    // お子さんを切り替えたら、講座タブ・目標ライン・クラス設定もその子のものに
+    // まるごと切り替わるようリロード（これらは読み込み時に確定するため）
+    localStorage.setItem('okan_active_child', sel.value);
+    location.reload();
+  };
+})();
+document.querySelectorAll('#topBar .tab').forEach(b => {
+  b.onclick = () => {
+    tab = b.dataset.tab;
+    document.querySelectorAll('#topBar .tab').forEach(x => x.classList.toggle('on', x === b));
+    $('fab').style.display = b.dataset.tab === 'ab' ? 'none' : '';
+    render();
+  };
+});
+$('fab').onclick = () => {
+  if (tab === 'ab') return;   // クラス替えタブは自動計算のみ
+  if (tab === 'kokai') openKokaiForm(null);
+  else if (tab === 'fukushu') openFuku(null);
+  else if (tab === 'saire') openSaire(null);
+  else if (tab === 'saikoku') openSaikoku(null);
+  else if (tab === 'mosi') openMosi(null);
+  else if (tab === 'koushuu') openKoushuu(null);
+  else openNada(null);
+};
+$('pasteBtn').onclick = openPasteSheet;
+function closeAll() { document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open')); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
+document.querySelectorAll('.overlay').forEach(o =>
+  o.addEventListener('click', e => { if (e.target === e.currentTarget) closeAll(); }));
+
+$('fab').style.display = tab === 'ab' ? 'none' : '';
+render();
+</script>
+</body>
+</html>

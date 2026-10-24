@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>中受伴走｜塾スケジュール</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="中受伴走">
+<meta name="theme-color" content="#db2777">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    background: #f8fafc; color: #1e293b;
+    display: flex; flex-direction: column;
+    padding-top: env(safe-area-inset-top);
+  }
+  header {
+    background: #db2777; color: #fff;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    margin-top: calc(-1 * env(safe-area-inset-top));
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  header .backLink {
+    color: #fbcfe8; font-size: 12px; font-weight: 700; text-decoration: none;
+    padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.12); white-space: nowrap;
+  }
+  header .titleWrap { text-align: center; line-height: 1.25; }
+  header .titleWrap .t1 { font-size: 17px; font-weight: 800; }
+  header .titleWrap .t2 { font-size: 10px; font-weight: 700; color: #fbcfe8; letter-spacing: .1em; }
+  header .spacer { width: 74px; }
+
+  /* ---- 月ナビ＋タブ ---- */
+  #topBar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px; background: #fff; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;
+    flex-wrap: wrap;   /* 狭い画面ではボタンを2段に折り返す（タブが画面外に消えないように） */
+  }
+  #topBar > * { flex-shrink: 0; }
+  .navBtn {
+    border: none; background: #fce7f3; color: #db2777; font-size: 16px; font-weight: 800;
+    width: 34px; height: 34px; border-radius: 10px; cursor: pointer;
+  }
+  #ymLabel { font-size: 16px; font-weight: 800; min-width: 108px; text-align: center; }
+  #todayBtn {
+    border: 1.5px solid #db2777; background: #fff; color: #db2777;
+    font-size: 12px; font-weight: 800; padding: 7px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .grow { flex: 1; }
+  .tab {
+    border: none; background: #f1f5f9; color: #64748b; font-size: 13px; font-weight: 800;
+    padding: 8px 10px; border-radius: 10px; cursor: pointer;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .tab.on { background: #db2777; color: #fff; }
+
+  main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+  /* ---- カレンダー ---- */
+  #dowRow {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    background: #475569; color: #fff; font-size: 11px; font-weight: 800; text-align: center;
+    position: sticky; top: 0; z-index: 2;
+  }
+  #dowRow div { padding: 5px 0; }
+  #dowRow .sun { color: #fda4af; }
+  #dowRow .sat { color: #93c5fd; }
+  #calGrid { display: grid; grid-template-columns: repeat(7, 1fr); background: #fff; }
+  .cell {
+    min-height: 92px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9;
+    padding: 2px 1px; cursor: pointer; overflow: hidden;
+  }
+  .cell.other { background: #f8fafc; }
+  .cell .dnum {
+    font-size: 11px; font-weight: 700; color: #475569; text-align: center; margin-bottom: 2px;
+  }
+  .cell.other .dnum { color: #cbd5e1; }
+  .cell .dnum .sunT { color: #e11d48; }
+  .cell .dnum .satT { color: #2563eb; }
+  .cell .dnum .todayC {
+    display: inline-block; min-width: 20px; height: 20px; line-height: 20px;
+    background: #db2777; color: #fff; border-radius: 50%;
+  }
+  .cell.today { background: #fce7f3; }
+  .cell.sunBg { background: #fff1f2; }   /* 日曜・祝日 */
+  .cell.satBg { background: #eff6ff; }   /* 土曜 */
+  /* 複数日えらび中：えらんだ日（曜日の色より優先して分かるように） */
+  .cell.picked { background: #99f6e4 !important; box-shadow: inset 0 0 0 2px #0d9488; }
+  #pickBar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+    display: none; align-items: center; gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: #0f766e; color: #fff; box-shadow: 0 -4px 14px rgba(0,0,0,.2);
+  }
+  #pickBar.on { display: flex; }
+  #pickBar #pickCount { font-size: 13px; font-weight: 800; }
+  #pickBar .btn { padding: 9px 12px; font-size: 13px; }
+  .cell .dnum .holT { color: #e11d48; }  /* 祝日の数字（赤） */
+  .cell .holName {
+    font-size: 8.5px; line-height: 1.15; color: #e11d48; font-weight: 700;
+    margin: 0 1px 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cell.sel { outline: 2px solid #475569; outline-offset: -2px; }
+  .chipE {
+    font-size: 9.5px; font-weight: 700; line-height: 1.35;
+    border-radius: 4px; padding: 1px 3px; margin-bottom: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chipMore { font-size: 9px; color: #94a3b8; font-weight: 800; text-align: center; }
+  .adjChip { background: #64748b; color: #fff; text-align: center; }
+  /* 調整日ボタン：たまにしか使わないので、シートのいちばん下に小さく置く */
+  .adjFoot { margin-top: 16px; padding-top: 12px; border-top: 1px dashed #e2e8f0; text-align: center; }
+  .adjBtn {
+    border: 1px solid #cbd5e1; background: #fff; color: #64748b;
+    font-size: 12px; font-weight: 800; padding: 7px 13px; border-radius: 999px; cursor: pointer;
+  }
+  .adjBtn.on { background: #f1f5f9; border-color: #94a3b8; color: #334155; }
+  .adjNote { font-size: 11.5px; color: #64748b; font-weight: 600; margin: 7px 0 0; line-height: 1.6; }
+
+  /* ---- ToDoビュー ---- */
+  /* やることメニュー（家庭学習の定番をチップで選ぶ） */
+  .menuChips { display: flex; gap: 7px; flex-wrap: wrap; margin: 4px 0 2px; }
+  .menuChip {
+    border: 1.5px solid #f9a8d4; background: #fff; color: #db2777;
+    font-size: 12.5px; font-weight: 800; padding: 8px 11px; border-radius: 999px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .menuChip.on { background: #db2777; border-color: #db2777; color: #fff; }
+  .menuWho { font-size: 11px; font-weight: 800; color: #94a3b8; margin: 10px 2px 2px; }
+  #todoView { display: none; padding: 12px 14px 120px; }
+  .todoItem {
+    display: flex; align-items: center; gap: 10px;
+    background: #fff; border: 1.5px solid #e2e8f0; border-radius: 12px;
+    padding: 12px; margin-bottom: 8px;
+  }
+  .todoItem .cbox {
+    width: 24px; height: 24px; border-radius: 50%; border: 2px solid #cbd5e1;
+    background: #fff; flex-shrink: 0; cursor: pointer; font-size: 14px; line-height: 20px; text-align: center; color: #fff;
+  }
+  .todoItem.done .cbox { background: #10b981; border-color: #10b981; }
+  .todoItem .tt { flex: 1; font-size: 14px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+  .todoItem.done .tt { color: #94a3b8; text-decoration: line-through; }
+  .dueChip {
+    font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    background: #f1f5f9; color: #64748b; flex-shrink: 0;
+  }
+  .dueChip.today { background: #ffedd5; color: #c2410c; }
+  .dueChip.over { background: #fee2e2; color: #dc2626; }
+  .tDel { border: none; background: none; color: #cbd5e1; font-size: 15px; cursor: pointer; padding: 4px; }
+  .secLabel { font-size: 12px; font-weight: 800; color: #94a3b8; margin: 14px 2px 8px; }
+  .emptyMsg { text-align: center; color: #94a3b8; font-size: 13px; padding: 30px 0; line-height: 1.8; }
+
+  /* ---- 浮き＋ボタン ---- */
+  #fab {
+    position: fixed; right: 18px; bottom: calc(24px + env(safe-area-inset-bottom));
+    width: 58px; height: 58px; border-radius: 50%;
+    border: none; background: #db2777; color: #fff; font-size: 28px; font-weight: 800;
+    box-shadow: 0 6px 18px rgba(219,39,119,.4); cursor: pointer; z-index: 5;
+  }
+  #fab:active { transform: scale(.94); }
+
+  /* ---- シート共通 ---- */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(30,41,59,.45);
+    display: none; align-items: flex-end; justify-content: center; z-index: 30;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    background: #fff; width: 100%; max-width: 480px; max-height: 80vh;
+    border-radius: 20px 20px 0 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+  }
+  .sheetHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .sheetHead h2 { font-size: 15px; font-weight: 800; }
+  .closeBtn {
+    border: none; background: #f1f5f9; color: #64748b; font-size: 14px; font-weight: 800;
+    width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  }
+  .dayRow {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 4px; border-bottom: 1px solid #f1f5f9; cursor: pointer;
+  }
+  .dayRow .bar { width: 5px; height: 34px; border-radius: 3px; flex-shrink: 0; }
+  .dayRow .dt { flex: 1; min-width: 0; }
+  .dayRow .dt .n { font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+  .dayRow .dt .s { font-size: 11px; color: #94a3b8; font-weight: 700; }
+  .dayRow .arrow { color: #cbd5e1; font-weight: 800; }
+  .skipBtn {
+    border: 1.5px solid #cbd5e1; background: #fff; color: #64748b;
+    font-size: 10px; font-weight: 800; padding: 5px 8px; border-radius: 8px; cursor: pointer; flex-shrink: 0;
+  }
+  .sheetBtns { display: flex; gap: 10px; margin-top: 14px; }
+  .btn {
+    flex: 1; padding: 13px; border: none; border-radius: 12px;
+    font-size: 14px; font-weight: 800; cursor: pointer;
+  }
+  .btnPink { background: #db2777; color: #fff; }
+  .btnGray { background: #e2e8f0; color: #475569; }
+  .btnDanger { background: #fee2e2; color: #dc2626; }
+
+  /* ---- 確認ダイアログ ---- */
+  .askWrap {
+    position: fixed; inset: 0; background: rgba(15,23,42,.5);
+    display: none; align-items: center; justify-content: center; z-index: 60;
+    padding: 24px; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  }
+  .askWrap.open { display: flex; animation: askFade .16s ease-out; }
+  .askCard {
+    background: #fff; width: 100%; max-width: 340px; border-radius: 20px;
+    padding: 22px 20px 18px; text-align: center;
+    box-shadow: 0 18px 50px rgba(15,23,42,.28);
+    animation: askPop .18s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes askFade { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes askPop { from { opacity: 0; transform: translateY(12px) scale(.96) } to { opacity: 1; transform: none } }
+  .askIcon {
+    width: 48px; height: 48px; margin: 0 auto 12px; border-radius: 50%;
+    background: #fef3c7; display: flex; align-items: center; justify-content: center; font-size: 23px;
+  }
+  .askTitle { font-size: 16.5px; font-weight: 800; color: #0f172a; line-height: 1.5; margin-bottom: 8px; overflow-wrap: anywhere; white-space: pre-line; }
+  .askBody { font-size: 13.5px; color: #334155; font-weight: 700; line-height: 1.75; margin-bottom: 18px; }
+  .askBtns { display: flex; gap: 9px; }
+  .askBtn {
+    flex: 1; padding: 12px; border: none; border-radius: 12px;
+    font-size: 14px; font-weight: 800; font-family: inherit; cursor: pointer;
+  }
+  .askBtn:active { transform: scale(.97); }
+  .askNo { background: #e8edf4; color: #475569; }
+  .askYes { background: #db2777; color: #fff; }
+  .askWrap.danger .askIcon { background: #fee2e2; }
+  .askWrap.danger .askYes { background: #dc2626; }
+
+  /* ---- フォーム ---- */
+  .fLabel { font-size: 12px; font-weight: 800; color: #64748b; margin: 12px 2px 5px; }
+  .fInput {
+    width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+    font-size: 15px; font-family: inherit; background: #fff; color: inherit;
+  }
+  .fRow { display: flex; gap: 10px; }
+  .fRow > * { flex: 1; }
+  .palette { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chk {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 14px; font-weight: 700; margin: 14px 2px 4px; cursor: pointer;
+  }
+  .chk input { width: 21px; height: 21px; accent-color: #db2777; }
+  .sw {
+    width: 34px; height: 34px; border-radius: 50%; cursor: pointer; border: 3px solid transparent;
+  }
+  .sw.on { border-color: #1e293b; }
+</style>
+<link rel="stylesheet" href="dark.css">
+<script>if(localStorage.getItem('okan_theme')==='dark'){document.documentElement.classList.add('otonDark');var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content='#101c38';}</script>
+</head>
+<body>
+<header>
+  <a class="backLink" href="./">← ホーム</a>
+  <div class="titleWrap"><div class="t1">塾スケジュール</div><div class="t2">よてい＆やること</div></div>
+  <div class="spacer"></div>
+</header>
+
+<div id="topBar">
+  <button class="navBtn" id="prevM">‹</button>
+  <span id="ymLabel"></span>
+  <button class="navBtn" id="nextM">›</button>
+  <button id="todayBtn">今日</button>
+  <span class="grow"></span>
+  <button class="tab" id="multiBtn" title="講習などをカレンダーで複数日えらんで登録">複数日</button>
+  <button class="tab" id="regBtn">📋登録</button>
+  <button class="tab on" id="tabCal">📅</button>
+  <button class="tab" id="tabTodo">✅<span id="todoBadge"></span></button>
+</div>
+
+<main>
+  <div id="calView">
+    <div id="dowRow">
+      <div class="sun">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="sat">土</div>
+    </div>
+    <div id="calGrid"></div>
+    <div style="height:110px"></div>
+  </div>
+  <div id="todoView"></div>
+</main>
+
+<button id="fab">＋</button>
+
+<!-- カレンダーで複数日をえらんでいる間のバー -->
+<div id="pickBar">
+  <span id="pickCount">日をタップしてえらぶ</span>
+  <span class="grow"></span>
+  <button class="btn btnGray" id="pickClear">解除</button>
+  <button class="btn btnGray" id="pickCancel">やめる</button>
+  <button class="btn btnPink" id="pickReg">この日で登録</button>
+</div>
+
+<!-- その日の一覧シート -->
+<div class="overlay" id="daySheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="dayTitle"></h2><button class="closeBtn" data-close="daySheet">✕</button></div>
+    <div id="dayList"></div>
+    <div class="sheetBtns">
+      <button class="btn btnPink" id="dayAddEvent">＋ 予定</button>
+      <button class="btn btnGray" id="dayAddTodo">＋ やること</button>
+    </div>
+    <div id="dayAdjFoot"></div>
+  </div>
+</div>
+
+<!-- 予定フォーム -->
+<div class="overlay" id="evSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="evTitle">予定を追加</h2><button class="closeBtn" data-close="evSheet">✕</button></div>
+    <p class="fLabel">誰が</p>
+    <select class="fInput" id="evWhoSel"></select>
+    <input class="fInput" id="evWho" placeholder="名前を入力" autocomplete="off" style="display:none;margin-top:6px">
+    <p class="fLabel">科目（複数えらべます）</p>
+    <div class="subjChips" id="evSubjChips" style="display:flex;gap:7px;flex-wrap:wrap">
+      <button type="button" class="tab" data-subj="国語">国語</button>
+      <button type="button" class="tab" data-subj="算数">算数</button>
+      <button type="button" class="tab" data-subj="理科">理科</button>
+      <button type="button" class="tab" data-subj="社会">社会</button>
+    </div>
+    <p class="fLabel">種類</p>
+    <select class="fInput" id="evLtype">
+      <option value="">なし</option><option>マスター</option><option>最レ</option><option>土マス</option><option>公開</option><option>灘合</option><option>記述錬成</option>
+      <option>春期講習</option><option>夏期講習</option><option>冬期講習</option><option>イベント</option><option>その他</option>
+    </select>
+    <p class="fLabel">受講No（調整日で飛んだ講義の補講など。翌週からのNoの基準になります）</p>
+    <select class="fInput" id="evNo"><option value="">なし</option></select>
+    <p class="fLabel">なまえ・メモ（例：遠足／パート13／弁当）</p>
+    <input class="fInput" id="evName" placeholder="自由に入力（なくてもOK）" autocomplete="off">
+    <p class="fLabel">日付</p>
+    <input class="fInput" type="date" id="evDate">
+    <div class="fRow">
+      <div>
+        <p class="fLabel">開始時間（なくてもOK）</p>
+        <input class="fInput" type="time" id="evTime">
+      </div>
+      <div>
+        <p class="fLabel">終了時間（なくてもOK）</p>
+        <input class="fInput" type="time" id="evTimeEnd">
+      </div>
+    </div>
+    <label class="chk"><input type="checkbox" id="evBento"> 🍱 弁当が必要</label>
+    <p class="fLabel">色</p>
+    <div class="palette" id="evPalette"></div>
+    <p class="fLabel" style="color:#94a3b8">※ 毎週・隔週・第◯曜日のくり返し予定や、講習の複数日指定は「📋登録」から</p>
+    <div class="sheetBtns">
+      <button class="btn btnDanger" id="evDelete" style="display:none">削除</button>
+      <button class="btn btnPink" id="evSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 定期予定の登録一覧 -->
+<div class="overlay" id="regSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2>📋 登録</h2><button class="closeBtn" data-close="regSheet">✕</button></div>
+    <div style="display:flex;gap:7px;margin-bottom:10px">
+      <button class="tab on" id="regTab1" style="flex:1">🗓 定期予定</button>
+      <button class="tab" id="regTab2" style="flex:1">✅ やることメニュー</button>
+    </div>
+    <div id="regPane1">
+      <div id="regList"></div>
+      <div class="sheetBtns">
+        <button class="btn btnPink" id="regAdd">＋ 新しく登録</button>
+      </div>
+    </div>
+    <div id="regPane2" style="display:none">
+      <p class="fLabel" style="color:#94a3b8">よくやる家庭学習を登録しておくと、やることを足すときにボタンで選べます（計算ドリル・漢字・最レの直しなど）。</p>
+      <div id="menuList"></div>
+      <div class="sheetBtns">
+        <button class="btn btnPink" id="menuAdd">＋ メニューを追加</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 定期予定の登録フォーム -->
+<div class="overlay" id="regFormSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="regFormTitle">定期予定を登録</h2><button class="closeBtn" data-close="regFormSheet">✕</button></div>
+    <div class="fRow">
+      <div>
+        <p class="fLabel">誰が</p>
+        <select class="fInput" id="rgWhoSel"></select>
+        <input class="fInput" id="rgWho" placeholder="名前を入力" autocomplete="off" style="display:none;margin-top:6px">
+      </div>
+      <div>
+        <p class="fLabel">受講No（次回のNo・自動で進みます）</p>
+        <select class="fInput" id="rgNo"><option value="">なし</option></select>
+      </div>
+    </div>
+    <p class="fLabel">科目（複数えらべます）</p>
+    <div class="subjChips" id="rgSubjChips" style="display:flex;gap:7px;flex-wrap:wrap">
+      <button type="button" class="tab" data-subj="国語">国語</button>
+      <button type="button" class="tab" data-subj="算数">算数</button>
+      <button type="button" class="tab" data-subj="理科">理科</button>
+      <button type="button" class="tab" data-subj="社会">社会</button>
+    </div>
+    <p class="fLabel">種類</p>
+    <select class="fInput" id="rgLtype">
+      <option value="">なし</option><option>マスター</option><option>最レ</option><option>土マス</option><option>公開</option><option>灘合</option><option>記述錬成</option>
+      <option>春期講習</option><option>夏期講習</option><option>冬期講習</option><option>イベント</option><option>その他</option>
+    </select>
+    <p class="fLabel">メモ・補足（なくてもOK。例：教室が変わる）</p>
+    <input class="fInput" id="rgName" placeholder="自由に入力" autocomplete="off">
+    <div id="rgDowWrap">
+      <p class="fLabel">曜日</p>
+      <select class="fInput" id="rgDow">
+        <option value="0">日曜</option><option value="1">月曜</option><option value="2">火曜</option>
+        <option value="3">水曜</option><option value="4">木曜</option><option value="5">金曜</option>
+        <option value="6">土曜</option>
+      </select>
+    </div>
+    <p class="fLabel">複数日指定（春期・夏期・冬期講習など、日をえらんでまとめて登録）<br><span style="color:#0f766e">カレンダー画面の「複数日」から、日をタップしてえらぶこともできます</span></p>
+    <div class="fRow">
+      <input class="fInput" type="date" id="rgDatePick" style="flex:2">
+      <button type="button" class="btn btnGray" id="rgDateAdd" style="flex:1">＋追加</button>
+    </div>
+    <div class="menuChips" id="rgDateChips" style="margin-top:7px"></div>
+    <p class="fLabel" style="color:#94a3b8;font-weight:700">※ 日を1つでも入れると、曜日・くり返しは使わず「えらんだ日」だけに予定が入ります（受講Noは日ごとに進みます）。追加すると日付は自動で次の日に進むので、連日の講習もポンポン入れられます。日のチップをタップで取り消し</p>
+    <div class="fRow">
+      <div>
+        <p class="fLabel">開始時間（なくてもOK）</p>
+        <input class="fInput" type="time" id="rgTime">
+      </div>
+      <div>
+        <p class="fLabel">終了時間（なくてもOK）</p>
+        <input class="fInput" type="time" id="rgTimeEnd">
+      </div>
+    </div>
+    <label class="chk"><input type="checkbox" id="rgBento"> 🍱 弁当が必要</label>
+    <div id="rgRepeatWrap">
+    <p class="fLabel">くり返し</p>
+    <select class="fInput" id="rgRepeat">
+      <option value="weekly">毎週</option>
+      <option value="biweekly">隔週</option>
+      <option value="nth">月の決まった週（第◯曜日）</option>
+    </select>
+    <div id="rgAnchorWrap" style="display:none">
+      <p class="fLabel">直近の実施日（隔週の基準になります）</p>
+      <input class="fInput" type="date" id="rgAnchor">
+    </div>
+    <div id="rgNthWrap" style="display:none">
+      <p class="fLabel">何週目？（複数OK。例：第2と第4）</p>
+      <div class="chipRow" id="rgNthChips" style="display:flex;gap:7px;flex-wrap:wrap">
+        <button type="button" class="tab" data-nth="1">第1</button>
+        <button type="button" class="tab" data-nth="2">第2</button>
+        <button type="button" class="tab" data-nth="3">第3</button>
+        <button type="button" class="tab" data-nth="4">第4</button>
+        <button type="button" class="tab" data-nth="5">第5</button>
+      </div>
+    </div>
+    <p class="fLabel">受講期間（任意・空欄なら年度の2/1〜翌1/31で自動。最レ・灘合など資格で受講が変わる講義に）</p>
+    <div class="fRow">
+      <div>
+        <p class="fLabel" style="font-size:11px">開始日</p>
+        <input class="fInput" type="date" id="rgStart">
+      </div>
+      <div>
+        <p class="fLabel" style="font-size:11px">終了日（資格を失う日など）</p>
+        <input class="fInput" type="date" id="rgEnd">
+      </div>
+    </div>
+    </div>
+    <p class="fLabel">色</p>
+    <div class="palette" id="rgPalette"></div>
+    <div class="sheetBtns">
+      <button class="btn btnDanger" id="rgDelete" style="display:none">削除</button>
+      <button class="btn btnPink" id="rgSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- やることメニューの登録フォーム -->
+<div class="overlay" id="menuFormSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2 id="menuFormTitle">メニューを追加</h2><button class="closeBtn" data-close="menuFormSheet">✕</button></div>
+    <p class="fLabel">内容（例：計算ドリル1ページ）</p>
+    <input class="fInput" id="mnTitle" placeholder="やることの内容" autocomplete="off">
+    <p class="fLabel">誰が（なくてもOK）</p>
+    <select class="fInput" id="mnWho"></select>
+    <div class="sheetBtns">
+      <button class="btn btnDanger" id="menuDelete" style="display:none">削除</button>
+      <button class="btn btnPink" id="menuSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- やることフォーム -->
+<div class="overlay" id="tdSheet">
+  <div class="sheet">
+    <div class="sheetHead"><h2>やることを追加</h2><button class="closeBtn" data-close="tdSheet">✕</button></div>
+    <div id="tdMenuWrap">
+      <p class="fLabel">メニューから選ぶ（いくつでも）</p>
+      <div id="tdMenus"></div>
+    </div>
+    <p class="fLabel">自分で書く（例：計算ドリルNo.12 直し）</p>
+    <input class="fInput" id="tdName" placeholder="やることの内容" autocomplete="off">
+    <p class="fLabel">期限（なくてもOK）</p>
+    <input class="fInput" type="date" id="tdDue">
+    <div class="sheetBtns">
+      <button class="btn btnPink" id="tdSave">追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 確認ダイアログ -->
+<div class="askWrap" id="askModal">
+  <div class="askCard">
+    <div class="askIcon" id="askIcon">⚠️</div>
+    <h3 class="askTitle" id="askTitle"></h3>
+    <p class="askBody" id="askBody"></p>
+    <div class="askBtns">
+      <button class="askBtn askNo" id="askNo">やめる</button>
+      <button class="askBtn askYes" id="askYes">はい</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+const $ = id => document.getElementById(id);
+const KEY = 'okan_sched_v1';
+const COLORS = ['#4fc3f7', '#2196f3', '#b39ddb', '#673ab7', '#e91e63', '#f48fb1',
+                '#ffb300', '#8bc34a', '#26a69a', '#ef5350', '#111827'];
+const DOWS = ['日', '月', '火', '水', '木', '金', '土'];
+
+// 確認ダイアログ（window.confirm の代わり）。Promise<boolean> を返す
+function ask({ title, body = '', ok = 'はい', icon = '⚠️', danger = false }) {
+  return new Promise(resolve => {
+    const wrap = $('askModal');
+    $('askIcon').textContent = icon;
+    $('askTitle').textContent = title;
+    const b = $('askBody');
+    b.textContent = body;
+    b.style.display = body ? '' : 'none';
+    $('askYes').textContent = ok;
+    wrap.classList.toggle('danger', danger);
+    wrap.classList.add('open');
+    const done = v => {
+      wrap.classList.remove('open');
+      $('askYes').onclick = $('askNo').onclick = wrap.onclick = null;
+      document.removeEventListener('keydown', onKey);
+      resolve(v);
+    };
+    const onKey = e => { if (e.key === 'Escape') done(false); };
+    $('askYes').onclick = () => done(true);
+    $('askNo').onclick = () => done(false);
+    wrap.onclick = e => { if (e.target === wrap) done(false); };   // 外側タップで取り消し
+    document.addEventListener('keydown', onKey);
+  });
+}
+
+let db = load();
+function load() {
+  let d = null;
+  try {
+    d = JSON.parse(localStorage.getItem(KEY));
+  } catch (e) { /* fallthrough */ }
+  if (!d || !d.events || !d.weekly || !d.todos) d = { events: [], weekly: [], todos: [] };
+  if (!Array.isArray(d.menus)) d.menus = [];      // 家庭学習のやることメニュー
+  if (!Array.isArray(d.adjust)) d.adjust = [];   // 調整日（塾休み）の日付リスト
+  // 旧形式からの移行（repeat/who/no/終了時間/弁当/科目/種類 が無い登録に既定値を足す）
+  for (const w of d.weekly) {
+    if (!w.repeat) w.repeat = { type: 'weekly' };
+    if (w.who === undefined) w.who = '';
+    if (w.no === undefined) w.no = '';
+    if (w.timeEnd === undefined) w.timeEnd = '';
+    if (w.bento === undefined) w.bento = false;
+    if (w.subject === undefined) w.subject = '';
+    if (w.ltype === undefined) w.ltype = '';
+    if (!w.except) w.except = [];
+    if (!Array.isArray(w.dates)) w.dates = [];   // 複数日指定（講習用）
+  }
+  for (const e of d.events) {
+    if (e.timeEnd === undefined) e.timeEnd = '';
+    if (e.bento === undefined) e.bento = false;
+    if (e.who === undefined) e.who = '';
+    if (e.subject === undefined) e.subject = '';
+    if (e.ltype === undefined) e.ltype = '';
+  }
+  return d;
+}
+
+// v15より前に登録した定期予定へ、受講Noの基準日を後付けする（これが無いとNoが進まない）
+function migrateNoAnchors() {
+  let changed = false;
+  for (const w of db.weekly) {
+    if (w.no && !w.noAnchor) {
+      w.noAnchor = nextOccurrence(w);
+      changed = true;
+    }
+    if (!w.cyc) {   // 既存の定期予定にカリキュラム年(2/1始まり)を後付け
+      w.cyc = cycStartOf(w.noAnchor || todayStr());
+      changed = true;
+    }
+  }
+  if (changed) save();
+}
+
+// 受講No 1〜50 のドラム選択肢（週次rgNo・手入力evNo 両方に）
+(() => {
+  for (const id of ['rgNo', 'evNo']) {
+    const sel = document.getElementById(id);
+    if (!sel) continue;
+    for (let i = 1; i <= 50; i++) {
+      const o = document.createElement('option');
+      o.value = 'No.' + i; o.textContent = 'No.' + i;
+      sel.appendChild(o);
+    }
+  }
+})();
+
+const timeRange = it => it.time ? it.time + (it.timeEnd ? '-' + it.timeEnd : '') : '';
+
+// 同じ講義シリーズかの判定キー（誰＋科目＋種類）。曜日違いの補講を紐づけるのに使う
+function seriesKey(x) { return [x.who || '', x.subject || '', x.ltype || ''].join('|'); }
+
+// 受講Noの自動進行：noAnchor（基準日）のNoを起点に、実施日ごとに+1（休みの週は進まない）。
+// さらに、同じ講義(誰+科目+種類)の手入力予定でNo付きのものが基準日より後・対象日以前にあれば、
+// いちばん新しいそれを基準に置き換える＝調整日で飛んだ講義を別曜日(祝日など)に手入力したら、
+// そこからNoの加算がやり直される（重複No防止）。
+function computeNo(w, dateStr) {
+  if (!w.no) return '';
+  const m0 = String(w.no).match(/(\d+)/);
+  if (!m0 || !w.noAnchor) return w.no;
+  const d = new Date(dateStr + 'T00:00:00');
+  let refDate = new Date(w.noAnchor + 'T00:00:00');
+  let refNo = +m0[1];
+  const key = seriesKey(w);
+  const lo = w.startDate || w.cyc || '';                // この講義の受講期間の開始（別期間の補講を拾わない）
+  for (const e of (db.events || [])) {
+    if (!e.no || seriesKey(e) !== key) continue;      // 同じ講義の手入力でNo付きのみ
+    if (lo && e.date < lo) continue;                   // 受講期間より前の手入力は無視
+    const em = String(e.no).match(/(\d+)/); if (!em) continue;
+    const ed = new Date(e.date + 'T00:00:00');
+    if (ed > d) continue;                              // 対象日より未来の手入力は無視
+    if (ed > refDate) { refDate = ed; refNo = +em[1]; } // より新しい手入力を基準に採用
+  }
+  let n = refNo;
+  if (d > refDate) {                                   // 基準日より後：週次の実施回数だけ進める
+    const cur = new Date(refDate);
+    for (let i = 0; i < 400; i++) {
+      cur.setDate(cur.getDate() + 1);
+      if (cur > d) break;
+      if (occursOn(w, fmt(cur), cur)) n++;
+    }
+  } else if (d < refDate) {                            // 基準日より前：戻す（基準はnoAnchorのケースのみ）
+    const cur = new Date(d);
+    for (let i = 0; i < 400 && cur < refDate; i++) {
+      if (occursOn(w, fmt(cur), cur)) n--;
+      cur.setDate(cur.getDate() + 1);
+    }
+  }
+  return n >= 1 ? 'No.' + n : '';
+}
+
+// 今日以降で最初にこの登録が実施される日
+function nextOccurrence(w) {
+  const cur = new Date(todayStr() + 'T00:00:00');
+  for (let i = 0; i < 400; i++) {
+    const cs = fmt(cur);
+    if (occursOn(w, cs, cur)) return cs;
+    cur.setDate(cur.getDate() + 1);
+  }
+  return '';
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// 文字色：背景の明るさで白黒を切り替え
+function textOn(hex) {
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#1e293b' : '#ffffff';
+}
+
+const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayStr = () => fmt(new Date());
+
+let ym = (() => { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() }; })();
+let selDate = todayStr();
+
+// 調整日（塾がお休み）：その日は定期予定を出さず、受講Noも進めない
+function isAdjust(ds) { return (db.adjust || []).includes(ds); }
+function toggleAdjust(ds) {
+  db.adjust = db.adjust || [];
+  const i = db.adjust.indexOf(ds);
+  if (i >= 0) db.adjust.splice(i, 1); else db.adjust.push(ds);
+  save();
+}
+
+// 塾のカリキュラム年：2月1日〜翌年1月31日でワンサイクル（新学年は2/1始まり）。
+// 毎週の登録予定はこの範囲内だけ有効にし、翌年度へ漏れない／新年度へ逆流しないようにする。
+function cycStartOf(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const sy = d.getMonth() >= 1 ? d.getFullYear() : d.getFullYear() - 1;  // 2月(月index1)以降=当年始まり、1月=前年始まり
+  return `${sy}-02-01`;
+}
+function cycEndOf(cycStart) { return `${(+cycStart.slice(0, 4)) + 1}-01-31`; }
+
+// ---------- くり返しの判定 ----------
+function occursOn(w, dateStr, d) {
+  if (isAdjust(dateStr)) return false;   // 調整日は塾全体がお休み
+  if ((w.except || []).includes(dateStr)) return false;
+  // 複数日指定（講習）：えらんだ日だけ。曜日・くり返し・受講期間は見ない
+  if (w.dates && w.dates.length) return w.dates.includes(dateStr);
+  if (w.dow !== d.getDay()) return false;
+  // 受講期間：開始日/終了日の手入力があればそれに従い、無ければカリキュラム年(2/1〜翌1/31)で自動
+  const lo = w.startDate || w.cyc;
+  const hi = w.endDate || (w.cyc ? cycEndOf(w.cyc) : '');
+  if (lo && dateStr < lo) return false;
+  if (hi && dateStr > hi) return false;
+  const r = w.repeat || { type: 'weekly' };
+  if (r.type === 'biweekly') {
+    const anchor = new Date((r.anchor || dateStr) + 'T00:00:00');
+    const weeks = Math.round((d - anchor) / (7 * 86400000));
+    return ((weeks % 2) + 2) % 2 === 0;
+  }
+  if (r.type === 'nth') {
+    const nth = Math.ceil(d.getDate() / 7);
+    return (r.nth || []).includes(nth);
+  }
+  return true; // weekly
+}
+
+function repeatLabel(w) {
+  if (w.dates && w.dates.length) {   // 複数日指定：期間と日数で表す
+    const md = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}`; };
+    const f = w.dates[0], l = w.dates[w.dates.length - 1];
+    return w.dates.length === 1 ? md(f) + 'のみ' : `${md(f)}〜${md(l)}・${w.dates.length}日`;
+  }
+  const r = w.repeat || { type: 'weekly' };
+  if (r.type === 'biweekly') return '隔週' + DOWS[w.dow];
+  if (r.type === 'nth') return '第' + (r.nth || []).join('・') + DOWS[w.dow];
+  return '毎週' + DOWS[w.dow];
+}
+
+// ---------- その日の項目を集める ----------
+function itemsOf(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const list = [];
+  for (const w of db.weekly) {
+    if (occursOn(w, dateStr, d)) list.push({ kind: 'weekly', ...w });
+  }
+  for (const e of db.events) {
+    if (e.date === dateStr) list.push({ kind: 'event', ...e });
+  }
+  list.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+  return list;
+}
+// 表示名：誰＋科目＋種類を続けて（例：たろう国語最レ）、メモがあれば後ろに
+const labelOf = it => {
+  const parts = (it.who || '') + (it.subject || '') + (it.ltype || '');
+  const t = it.title || '';
+  return parts + (t ? (parts ? ' ' : '') + t : '') || '(予定)';
+};
+
+// 登録ずみの名前の一覧（お子さん設定＋いま使われている名前）
+function whoOptions() {
+  let kids = [];
+  try { kids = JSON.parse(localStorage.getItem('okan_children')) || []; } catch (e) { /* ignore */ }
+  const used = [...new Set([...db.weekly, ...db.events, ...db.menus].map(x => x.who).filter(Boolean))];
+  return [...new Set([...kids, ...used])];
+}
+// 「誰が」セレクトの選択肢（設定で登録した子供の名前＋使用中の名前＋自由入力）
+function fillWhoSel(sel, freeInput) {
+  let kids = [];
+  try { kids = JSON.parse(localStorage.getItem('okan_children')) || []; } catch (e) { /* ignore */ }
+  const used = [...new Set([...db.weekly, ...db.events].map(x => x.who).filter(Boolean))];
+  const names = [...new Set([...kids, ...used])];
+  sel.innerHTML = '<option value="">なし</option>' +
+    names.map(n => `<option>${n}</option>`).join('') +
+    '<option value="__free">その他（自由入力）…</option>';
+  sel.onchange = () => { freeInput.style.display = sel.value === '__free' ? '' : 'none'; };
+}
+function whoValue(sel, freeInput) {
+  return sel.value === '__free' ? freeInput.value.trim() : sel.value;
+}
+function setWhoSel(sel, freeInput, who) {
+  if (!who) { sel.value = ''; freeInput.style.display = 'none'; return; }
+  if ([...sel.options].some(o => o.value === who)) { sel.value = who; freeInput.style.display = 'none'; }
+  else { sel.value = '__free'; freeInput.value = who; freeInput.style.display = ''; }
+}
+// 科目チップ（複数選択）：文字列は「算数・国語」のように「・」区切りで保存（旧データの単独値も互換）
+function setSubjChips(wrapId, val) {
+  const set = new Set(String(val || '').split('・').filter(Boolean));
+  document.querySelectorAll('#' + wrapId + ' .tab').forEach(b => b.classList.toggle('on', set.has(b.dataset.subj)));
+}
+function getSubjChips(wrapId) {
+  return [...document.querySelectorAll('#' + wrapId + ' .tab.on')].map(b => b.dataset.subj).join('・');
+}
+document.querySelectorAll('.subjChips .tab').forEach(b => { b.onclick = () => b.classList.toggle('on'); });
+
+function todosDue(dateStr) {
+  return db.todos.filter(t => !t.done && t.due === dateStr);
+}
+
+// ---------- カレンダー描画 ----------
+// ---------- 日本の祝日（内閣府の法令準拠・オフライン算出。1980〜2099で有効） ----------
+const HOLIDAY_CACHE = {};
+function nthMonday(y, m, nth) {   // m=1〜12。第nth月曜の日を返す
+  let cnt = 0;
+  for (let day = 1; day <= 31; day++) {
+    const dt = new Date(y, m - 1, day);
+    if (dt.getMonth() !== m - 1) break;
+    if (dt.getDay() === 1 && ++cnt === nth) return day;
+  }
+  return null;
+}
+function shunbun(y) { return Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4)); } // 春分の日
+function shubun(y) { return Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4)); }  // 秋分の日
+function holidaysOf(y) {
+  if (HOLIDAY_CACHE[y]) return HOLIDAY_CACHE[y];
+  const h = {};                       // 'M-D' -> 祝日名
+  const set = (m, d, name) => { if (d) h[m + '-' + d] = name; };
+  set(1, 1, '元日');
+  set(1, nthMonday(y, 1, 2), '成人の日');
+  set(2, 11, '建国記念の日');
+  set(2, 23, '天皇誕生日');
+  set(3, shunbun(y), '春分の日');
+  set(4, 29, '昭和の日');
+  set(5, 3, '憲法記念日');
+  set(5, 4, 'みどりの日');
+  set(5, 5, 'こどもの日');
+  set(7, nthMonday(y, 7, 3), '海の日');
+  set(8, 11, '山の日');
+  set(9, nthMonday(y, 9, 3), '敬老の日');
+  set(9, shubun(y), '秋分の日');
+  set(10, nthMonday(y, 10, 2), 'スポーツの日');
+  set(11, 3, '文化の日');
+  set(11, 23, '勤労感謝の日');
+  const key = dt => (dt.getMonth() + 1) + '-' + dt.getDate();
+  const extra = {};
+  // 振替休日：祝日が日曜なら、次の「祝日でない日」を振替休日に
+  for (let m = 1; m <= 12; m++) {
+    const dim = new Date(y, m, 0).getDate();
+    for (let d = 1; d <= dim; d++) {
+      if (!h[m + '-' + d]) continue;
+      const dt = new Date(y, m - 1, d);
+      if (dt.getDay() !== 0) continue;
+      const nx = new Date(dt);
+      do { nx.setDate(nx.getDate() + 1); } while (h[key(nx)] || extra[key(nx)]);
+      extra[key(nx)] = '振替休日';
+    }
+  }
+  // 国民の休日：前後がどちらも祝日の平日（日曜・祝日以外）
+  for (let m = 1; m <= 12; m++) {
+    const dim = new Date(y, m, 0).getDate();
+    for (let d = 1; d <= dim; d++) {
+      if (h[m + '-' + d] || extra[m + '-' + d]) continue;
+      const dt = new Date(y, m - 1, d);
+      if (dt.getDay() === 0) continue;
+      const pv = new Date(dt); pv.setDate(d - 1);
+      const nx = new Date(dt); nx.setDate(d + 1);
+      if ((h[key(pv)] || extra[key(pv)]) && (h[key(nx)] || extra[key(nx)])) extra[m + '-' + d] = '国民の休日';
+    }
+  }
+  Object.assign(h, extra);
+  HOLIDAY_CACHE[y] = h;
+  return h;
+}
+function holidayName(dt) { return holidaysOf(dt.getFullYear())[(dt.getMonth() + 1) + '-' + dt.getDate()] || null; }
+
+// ---------- カレンダーで複数日をえらんでまとめて登録（講習用） ----------
+let pickMode = false;
+const pickDates = new Set();
+function updatePickBar() {
+  $('pickBar').classList.toggle('on', pickMode);
+  $('multiBtn').classList.toggle('on', pickMode);
+  $('fab').style.display = pickMode ? 'none' : '';
+  $('pickCount').textContent = pickDates.size ? `${pickDates.size}日えらび中` : '日をタップしてえらぶ';
+}
+function setPickMode(on) {
+  pickMode = on;
+  if (!on) pickDates.clear();
+  updatePickBar();
+  renderCal();
+}
+
+function renderCal() {
+  $('ymLabel').textContent = `${ym.y}年${ym.m + 1}月`;
+  const grid = $('calGrid');
+  grid.innerHTML = '';
+  const first = new Date(ym.y, ym.m, 1);
+  const start = new Date(first);
+  start.setDate(1 - first.getDay());
+  const tStr = todayStr();
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const ds = fmt(d);
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (d.getMonth() !== ym.m ? ' other' : '') + (ds === tStr ? ' today' : '') + (ds === selDate ? ' sel' : '');
+    const num = document.createElement('div');
+    num.className = 'dnum';
+    const span = document.createElement('span');
+    span.textContent = d.getDate();
+    const hol = holidayName(d);
+    const inMonth = d.getMonth() === ym.m;
+    if (ds === tStr) span.className = 'todayC';
+    else if (hol) span.className = 'holT';           // 祝日は赤
+    else if (d.getDay() === 0) span.className = 'sunT';
+    else if (d.getDay() === 6) span.className = 'satT';
+    num.appendChild(span);
+    cell.appendChild(num);
+    // 当月のみ土日・祝日にセル背景色（todayのピンクは優先）
+    if (inMonth && ds !== tStr) {
+      if (hol || d.getDay() === 0) cell.classList.add('sunBg');
+      else if (d.getDay() === 6) cell.classList.add('satBg');
+    }
+    // 祝日名を表示（当月のみ）
+    if (hol && inMonth) {
+      const hn = document.createElement('div');
+      hn.className = 'holName'; hn.textContent = hol;
+      cell.appendChild(hn);
+    }
+
+    if (isAdjust(ds)) {
+      const a = document.createElement('div');
+      a.className = 'chipE adjChip'; a.textContent = '🚫調整日';
+      cell.appendChild(a);
+    }
+    const items = itemsOf(ds);
+    const due = todosDue(ds);
+    const MAX = 5;
+    items.slice(0, MAX).forEach(it => {
+      const c = document.createElement('div');
+      c.className = 'chipE';
+      c.style.background = it.color;
+      c.style.color = textOn(it.color);
+      c.textContent = labelOf(it) + (it.bento ? '🍱' : '');
+      cell.appendChild(c);
+    });
+    const over = items.length - MAX;
+    if (over > 0) {
+      const m = document.createElement('div');
+      m.className = 'chipMore'; m.textContent = `+${over}`;
+      cell.appendChild(m);
+    }
+    if (due.length) {
+      const c = document.createElement('div');
+      c.className = 'chipE';
+      c.style.background = '#fef3c7'; c.style.color = '#92400e';
+      c.textContent = `✅やること${due.length}`;
+      cell.appendChild(c);
+    }
+    if (pickMode && pickDates.has(ds)) cell.classList.add('picked');
+    cell.onclick = () => {
+      if (pickMode) {   // 複数日えらび中はタップで選択のON/OFF（再描画せず軽く）
+        if (pickDates.has(ds)) { pickDates.delete(ds); cell.classList.remove('picked'); }
+        else { pickDates.add(ds); cell.classList.add('picked'); }
+        updatePickBar();
+        return;
+      }
+      selDate = ds; renderCal(); openDaySheet(ds);
+    };
+    grid.appendChild(cell);
+  }
+}
+
+// ---------- その日のシート ----------
+function openDaySheet(ds) {
+  const d = new Date(ds + 'T00:00:00');
+  const _hol = holidayName(d);
+  $('dayTitle').textContent = `${d.getMonth() + 1}月${d.getDate()}日(${DOWS[d.getDay()]})` + (_hol ? ` ・ ${_hol}` : '');
+  const list = $('dayList');
+  list.innerHTML = '';
+  const adj = isAdjust(ds);
+  const items = itemsOf(ds);
+  const due = db.todos.filter(t => t.due === ds);
+  if (!items.length && !due.length && !adj) {
+    const p = document.createElement('p');
+    p.className = 'emptyMsg'; p.textContent = 'この日の予定はありません';
+    list.appendChild(p);
+  }
+  for (const it of items) {
+    const row = document.createElement('div');
+    row.className = 'dayRow';
+    const bar = document.createElement('div');
+    bar.className = 'bar'; bar.style.background = it.color;
+    const dt = document.createElement('div');
+    dt.className = 'dt';
+    dt.innerHTML = `<div class="n"></div><div class="s"></div>`;
+    const dispNo = it.kind === 'weekly' ? computeNo(it, ds) : (it.no || '');
+    dt.querySelector('.n').textContent = labelOf(it);
+    dt.querySelector('.s').textContent = (timeRange(it) || '終日')
+      + (it.kind === 'weekly' ? '・' + repeatLabel(it) : '')
+      + (dispNo ? '・' + dispNo : '')
+      + (it.bento ? '・🍱弁当' : '');
+    row.append(bar, dt);
+    if (it.kind === 'weekly') {
+      const skip = document.createElement('button');
+      skip.className = 'skipBtn'; skip.textContent = 'この日だけ休み';
+      skip.onclick = async ev => {
+        ev.stopPropagation();
+        const md = `${d.getMonth() + 1}月${d.getDate()}日`;
+        const okd = await ask({
+          icon: '💤',
+          title: `${md} の「${labelOf(it)}」を\nこの日だけお休みにします`,
+          body: 'この日は表示されなくなり、受講No.も進みません。（次の授業からNo.が続きます）',
+          ok: 'お休みにする',
+        });
+        if (!okd) return;
+        const w = db.weekly.find(x => x.id === it.id);
+        w.except = w.except || []; w.except.push(ds);
+        save(); renderAll(); openDaySheet(ds);
+      };
+      row.appendChild(skip);
+    }
+    const ar = document.createElement('span');
+    ar.className = 'arrow'; ar.textContent = '›';
+    row.appendChild(ar);
+    row.onclick = () => {
+      closeAll();
+      if (it.kind === 'weekly') openRegForm(db.weekly.find(x => x.id === it.id));
+      else openEvForm(it, ds);
+    };
+    list.appendChild(row);
+  }
+  for (const t of due) {
+    const row = document.createElement('div');
+    row.className = 'dayRow';
+    row.innerHTML = `<div class="bar" style="background:#f59e0b"></div>
+      <div class="dt"><div class="n"></div><div class="s">やること${t.done ? '・完了' : ''}</div></div>`;
+    row.querySelector('.n').textContent = (t.done ? '✔ ' : '') + t.title;
+    row.onclick = () => { switchTab('todo'); closeAll(); };
+    list.appendChild(row);
+  }
+  // 調整日の切り替えは、＋予定／＋やることより下にいちばん小さく
+  const foot = $('dayAdjFoot');
+  foot.innerHTML = '';
+  foot.className = 'adjFoot';
+  const ab = document.createElement('button');
+  ab.className = 'adjBtn' + (adj ? ' on' : '');
+  ab.textContent = adj ? '調整日を解除する' : '🚫 この日を調整日（塾お休み）にする';
+  ab.onclick = () => { toggleAdjust(ds); renderAll(); openDaySheet(ds); };
+  foot.appendChild(ab);
+  if (adj) {
+    const note = document.createElement('p');
+    note.className = 'adjNote';
+    note.textContent = '調整日なので、この日の定期予定（塾）はお休みです。受講No.も進みません。';
+    foot.appendChild(note);
+  }
+  $('daySheet').classList.add('open');
+}
+
+// ---------- 予定フォーム ----------
+let editing = null;   // {kind,id} 編集中
+let evColor = COLORS[0];
+
+function buildPalette() {
+  const p = $('evPalette');
+  p.innerHTML = '';
+  for (const c of COLORS) {
+    const s = document.createElement('div');
+    s.className = 'sw' + (c === evColor ? ' on' : '');
+    s.style.background = c;
+    s.onclick = () => { evColor = c; buildPalette(); };
+    p.appendChild(s);
+  }
+}
+
+function openEvForm(item, ds) {
+  editing = item ? { id: item.id } : null;
+  $('evTitle').textContent = item ? '予定を編集' : '予定を追加';
+  fillWhoSel($('evWhoSel'), $('evWho'));
+  setWhoSel($('evWhoSel'), $('evWho'), item ? (item.who || '') : '');
+  setSubjChips('evSubjChips', item ? (item.subject || '') : '');
+  $('evLtype').value = item ? (item.ltype || '') : '';
+  $('evNo').value = item ? (item.no || '') : '';
+  $('evName').value = item ? item.title : '';
+  $('evDate').value = item ? item.date : (ds || selDate);
+  $('evTime').value = item ? (item.time || '') : '';
+  $('evTimeEnd').value = item ? (item.timeEnd || '') : '';
+  $('evBento').checked = item ? !!item.bento : false;
+  evColor = item ? item.color : COLORS[Math.floor(Math.random() * COLORS.length)];
+  $('evDelete').style.display = item ? '' : 'none';
+  buildPalette();
+  $('evSheet').classList.add('open');
+}
+
+$('evSave').onclick = () => {
+  const title = $('evName').value.trim();
+  const subject = getSubjChips('evSubjChips'), ltype = $('evLtype').value;
+  const date = $('evDate').value;
+  if (!date) { alert('日付を入れてください'); return; }
+  if (!title && !subject && !ltype) { alert('科目・種類・メモのどれかを入れてください'); return; }
+  if (editing) db.events = db.events.filter(e => e.id !== editing.id);
+  db.events.push({
+    id: uid(), date, title, color: evColor,
+    who: whoValue($('evWhoSel'), $('evWho')),
+    subject, ltype, no: $('evNo').value,
+    time: $('evTime').value, timeEnd: $('evTimeEnd').value,
+    bento: $('evBento').checked
+  });
+  editing = null;
+  save(); closeAll(); renderAll();
+};
+
+$('evDelete').onclick = () => {
+  if (!editing) return;
+  db.events = db.events.filter(e => e.id !== editing.id);
+  editing = null;
+  save(); closeAll(); renderAll();
+};
+
+// ---------- 定期予定の登録（マスタ） ----------
+let regEditing = null;
+let rgColor = COLORS[0];
+
+function buildRgPalette() {
+  const p = $('rgPalette');
+  p.innerHTML = '';
+  for (const c of COLORS) {
+    const s = document.createElement('div');
+    s.className = 'sw' + (c === rgColor ? ' on' : '');
+    s.style.background = c;
+    s.onclick = () => { rgColor = c; buildRgPalette(); };
+    p.appendChild(s);
+  }
+}
+
+function renderRegList() {
+  const list = $('regList');
+  list.innerHTML = '';
+  if (!db.weekly.length) {
+    list.innerHTML = '<p class="emptyMsg">まだ登録がありません。<br>塾の時間割・習いごと・パートなどを登録すると、カレンダーに自動で並びます</p>';
+    return;
+  }
+  for (const w of db.weekly) {
+    const row = document.createElement('div');
+    row.className = 'dayRow';
+    const bar = document.createElement('div');
+    bar.className = 'bar'; bar.style.background = w.color;
+    const dt = document.createElement('div');
+    dt.className = 'dt';
+    dt.innerHTML = `<div class="n"></div><div class="s"></div>`;
+    dt.querySelector('.n').textContent = labelOf(w);
+    dt.querySelector('.s').textContent = repeatLabel(w) + (timeRange(w) ? '・' + timeRange(w) : '')
+      + (w.no ? '・' + w.no : '') + (w.bento ? '・🍱' : '');
+    const ar = document.createElement('span');
+    ar.className = 'arrow'; ar.textContent = '›';
+    row.append(bar, dt, ar);
+    row.onclick = () => { closeAll(); openRegForm(w); };
+    list.appendChild(row);
+  }
+}
+
+function openRegSheet(pane) {
+  pane = pane || 1;
+  renderRegList();
+  renderMenuList();
+  $('regPane1').style.display = pane === 1 ? '' : 'none';
+  $('regPane2').style.display = pane === 2 ? '' : 'none';
+  $('regTab1').classList.toggle('on', pane === 1);
+  $('regTab2').classList.toggle('on', pane === 2);
+  $('regSheet').classList.add('open');
+}
+
+function updateRgRepeatUI() {
+  const t = $('rgRepeat').value;
+  $('rgAnchorWrap').style.display = t === 'biweekly' ? '' : 'none';
+  $('rgNthWrap').style.display = t === 'nth' ? '' : 'none';
+}
+$('rgRepeat').onchange = updateRgRepeatUI;
+document.querySelectorAll('#rgNthChips .tab').forEach(b => {
+  b.onclick = () => b.classList.toggle('on');
+});
+
+// 複数日指定（春期・夏期・冬期講習など）。日を1つでも入れると曜日・くり返しは使わない
+let rgDates = [];
+function renderRgDates() {
+  const box = $('rgDateChips');
+  box.innerHTML = '';
+  for (const ds of rgDates) {
+    const d = new Date(ds + 'T00:00:00');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'menuChip on';
+    b.textContent = `${d.getMonth() + 1}/${d.getDate()}(${DOWS[d.getDay()]}) ✕`;
+    b.onclick = () => { rgDates = rgDates.filter(x => x !== ds); renderRgDates(); };
+    box.appendChild(b);
+  }
+  const on = rgDates.length > 0;
+  $('rgDowWrap').style.display = on ? 'none' : '';
+  $('rgRepeatWrap').style.display = on ? 'none' : '';
+}
+$('rgDateAdd').onclick = () => {
+  const v = $('rgDatePick').value;
+  if (!v) { alert('日付をえらんでください'); return; }
+  if (!rgDates.includes(v)) { rgDates.push(v); rgDates.sort(); }
+  // 講習は連日が多いので、日付を次の日へ進めておく（続けてポンポン追加できる）
+  const nx = new Date(v + 'T00:00:00');
+  nx.setDate(nx.getDate() + 1);
+  $('rgDatePick').value = fmt(nx);
+  renderRgDates();
+};
+
+function openRegForm(w) {
+  regEditing = w ? w.id : null;
+  $('regFormTitle').textContent = w ? '定期予定を編集' : '定期予定を登録';
+  fillWhoSel($('rgWhoSel'), $('rgWho'));
+  setWhoSel($('rgWhoSel'), $('rgWho'), w ? (w.who || '') : '');
+  setSubjChips('rgSubjChips', w ? (w.subject || '') : '');
+  $('rgLtype').value = w ? (w.ltype || '') : '';
+  // 保存済みの受講Noが選択肢に無い場合（旧自由入力）は選択肢に足してから選ぶ
+  const noSel = $('rgNo');
+  const noVal = w ? (w.no || '') : '';
+  if (noVal && ![...noSel.options].some(o => o.value === noVal)) {
+    const o = document.createElement('option');
+    o.value = noVal; o.textContent = noVal;
+    noSel.appendChild(o);
+  }
+  noSel.value = noVal;
+  $('rgName').value = w ? w.title : '';
+  $('rgDow').value = w ? String(w.dow) : '0';
+  $('rgTime').value = w ? (w.time || '') : '';
+  $('rgTimeEnd').value = w ? (w.timeEnd || '') : '';
+  $('rgBento').checked = w ? !!w.bento : false;
+  $('rgStart').value = w ? (w.startDate || '') : '';
+  $('rgEnd').value = w ? (w.endDate || '') : '';
+  const r = w ? (w.repeat || { type: 'weekly' }) : { type: 'weekly' };
+  $('rgRepeat').value = r.type;
+  $('rgAnchor').value = r.anchor || todayStr();
+  document.querySelectorAll('#rgNthChips .tab').forEach(b =>
+    b.classList.toggle('on', (r.nth || []).includes(+b.dataset.nth)));
+  rgColor = w ? w.color : COLORS[Math.floor(Math.random() * COLORS.length)];
+  $('rgDelete').style.display = w ? '' : 'none';
+  rgDates = w ? (w.dates || []).slice() : [];
+  $('rgDatePick').value = selDate || todayStr();
+  buildRgPalette();
+  updateRgRepeatUI();
+  renderRgDates();
+  $('regFormSheet').classList.add('open');
+}
+
+$('rgSave').onclick = () => {
+  const title = $('rgName').value.trim();
+  const subject = getSubjChips('rgSubjChips'), ltype = $('rgLtype').value;
+  if (!title && !subject && !ltype) { alert('科目・種類・メモのどれかを入れてください'); return; }
+  const dates = rgDates.slice().sort();   // 複数日指定。あれば曜日・くり返しは使わない
+  const type = dates.length ? 'weekly' : $('rgRepeat').value;
+  const repeat = { type };
+  if (!dates.length && type === 'biweekly') {
+    if (!$('rgAnchor').value) { alert('隔週の基準になる直近の実施日を入れてください'); return; }
+    repeat.anchor = $('rgAnchor').value;
+  }
+  if (!dates.length && type === 'nth') {
+    repeat.nth = [...document.querySelectorAll('#rgNthChips .tab.on')].map(b => +b.dataset.nth);
+    if (!repeat.nth.length) { alert('第何週かを選んでください'); return; }
+  }
+  const prev = regEditing ? db.weekly.find(w => w.id === regEditing) : null;
+  const item = {
+    id: regEditing || uid(),
+    who: whoValue($('rgWhoSel'), $('rgWho')),
+    subject, ltype,
+    no: $('rgNo').value,
+    title,
+    dow: +$('rgDow').value,
+    time: $('rgTime').value,
+    timeEnd: $('rgTimeEnd').value,
+    bento: $('rgBento').checked,
+    repeat,
+    dates,                           // 複数日指定（講習用）。空なら通常のくり返し
+    color: rgColor,
+    startDate: $('rgStart').value,   // 受講期間（任意）。空欄なら年度で自動
+    endDate: $('rgEnd').value,
+    except: prev ? (prev.except || []) : []
+  };
+  // 受講Noの基準日：Noを新しく入れた／変えたときは「今日以降の最初の実施日」＝そのNoの回
+  if (item.no) {
+    const noChanged = !prev || prev.no !== item.no || !prev.noAnchor ||
+      prev.dow !== item.dow || JSON.stringify(prev.repeat) !== JSON.stringify(repeat) ||
+      JSON.stringify(prev.dates || []) !== JSON.stringify(dates);
+    item.noAnchor = noChanged ? nextOccurrence(item) : prev.noAnchor;
+  } else {
+    item.noAnchor = '';
+  }
+  // カリキュラム年（2/1〜翌1/31）：最初の実施日が属する年度に固定。翌年度へ漏れない
+  item.cyc = cycStartOf(item.noAnchor || nextOccurrence(item) || todayStr());
+  db.weekly = db.weekly.filter(w => w.id !== item.id);
+  db.weekly.push(item);
+  regEditing = null;
+  save(); closeAll(); renderAll(); openRegSheet();
+};
+
+$('rgDelete').onclick = async () => {
+  if (!regEditing) return;
+  if (!await ask({ icon: '🗑', title: 'この定期予定を削除します', body: '毎週の登録ごと消えます。1日だけ休みたいときは、カレンダーの「この日だけ休み」を使ってください。', ok: '削除する', danger: true })) return;
+  db.weekly = db.weekly.filter(w => w.id !== regEditing);
+  regEditing = null;
+  save(); closeAll(); renderAll(); openRegSheet();
+};
+
+$('regBtn').onclick = () => { setPickMode(false); openRegSheet(); };
+$('regTab1').onclick = () => openRegSheet(1);
+$('regTab2').onclick = () => openRegSheet(2);
+$('regAdd').onclick = () => { closeAll(); openRegForm(null); };
+
+// ---------- やることメニュー（家庭学習の定番） ----------
+let menuEditing = null;
+function renderMenuList() {
+  const list = $('menuList');
+  list.innerHTML = '';
+  if (!db.menus.length) {
+    list.innerHTML = '<p class="emptyMsg">まだメニューがありません。<br>「計算ドリル1ページ」「漢字テストの直し」など、<br>くり返しやることを登録しておくと便利です</p>';
+    return;
+  }
+  for (const m of db.menus) {
+    const row = document.createElement('div');
+    row.className = 'dayRow';
+    row.innerHTML = `<div class="bar" style="background:#f59e0b"></div>
+      <div class="dt"><div class="n"></div><div class="s"></div></div><span class="arrow">›</span>`;
+    row.querySelector('.n').textContent = m.title;
+    row.querySelector('.s').textContent = m.who || '（誰でも）';
+    row.onclick = () => { closeAll(); openMenuForm(m); };
+    list.appendChild(row);
+  }
+}
+function openMenuForm(m) {
+  menuEditing = m ? m.id : null;
+  $('menuFormTitle').textContent = m ? 'メニューを編集' : 'メニューを追加';
+  $('mnTitle').value = m ? m.title : '';
+  const sel = $('mnWho');
+  sel.innerHTML = '<option value="">（誰でも）</option>';
+  for (const nm of whoOptions()) {
+    const o = document.createElement('option');
+    o.value = nm; o.textContent = nm;
+    sel.appendChild(o);
+  }
+  sel.value = m && m.who ? m.who : '';
+  $('menuDelete').style.display = m ? '' : 'none';
+  $('menuFormSheet').classList.add('open');
+}
+$('menuSave').onclick = () => {
+  const title = $('mnTitle').value.trim();
+  if (!title) { alert('内容を入れてください'); return; }
+  const item = { id: menuEditing || uid(), title, who: $('mnWho').value };
+  db.menus = db.menus.filter(x => x.id !== item.id);
+  db.menus.push(item);
+  menuEditing = null;
+  save(); closeAll(); openRegSheet(2);
+};
+$('menuDelete').onclick = async () => {
+  if (!menuEditing) return;
+  if (!await ask({ icon: '🗑', title: 'このメニューを削除します', body: '登録ずみの「やること」はそのまま残ります。', ok: '削除する', danger: true })) return;
+  db.menus = db.menus.filter(x => x.id !== menuEditing);
+  menuEditing = null;
+  save(); closeAll(); openRegSheet(2);
+};
+$('menuAdd').onclick = () => { closeAll(); openMenuForm(null); };
+
+// やること追加のメニューチップ（選んだものは配列で覚える）
+let tdPicked = [];
+function renderTdMenus() {
+  const box = $('tdMenus');
+  box.innerHTML = '';
+  $('tdMenuWrap').style.display = db.menus.length ? '' : 'none';
+  if (!db.menus.length) return;
+  // 誰が ごとにまとめて並べる
+  const groups = new Map();
+  for (const m of db.menus) {
+    const k = m.who || '';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(m);
+  }
+  for (const [who, arr] of groups) {
+    if (groups.size > 1 || who) {
+      const p = document.createElement('p');
+      p.className = 'menuWho'; p.textContent = who || 'みんな';
+      box.appendChild(p);
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'menuChips';
+    for (const m of arr) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'menuChip' + (tdPicked.includes(m.id) ? ' on' : '');
+      b.textContent = m.title;
+      b.onclick = () => {
+        tdPicked = tdPicked.includes(m.id) ? tdPicked.filter(x => x !== m.id) : [...tdPicked, m.id];
+        renderTdMenus();
+      };
+      wrap.appendChild(b);
+    }
+    box.appendChild(wrap);
+  }
+}
+function openTdSheet(due) {
+  tdPicked = [];
+  $('tdName').value = '';
+  $('tdDue').value = due || '';
+  renderTdMenus();
+  $('tdSheet').classList.add('open');
+}
+
+// ---------- やること ----------
+function renderTodos() {
+  const v = $('todoView');
+  v.innerHTML = '';
+  const open = db.todos.filter(t => !t.done)
+    .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+  const done = db.todos.filter(t => t.done);
+  $('todoBadge').textContent = open.length ? ` ${open.length}` : '';
+
+  if (!open.length && !done.length) {
+    v.innerHTML = '<p class="emptyMsg">やることはまだありません。<br>＋ボタンで追加してください</p>';
+    return;
+  }
+  const t0 = todayStr();
+  const mk = t => {
+    const item = document.createElement('div');
+    item.className = 'todoItem' + (t.done ? ' done' : '');
+    const cb = document.createElement('button');
+    cb.className = 'cbox'; cb.textContent = t.done ? '✔' : '';
+    cb.onclick = () => { t.done = !t.done; save(); renderAll(); };
+    const tt = document.createElement('div');
+    tt.className = 'tt'; tt.textContent = t.title;
+    item.append(cb, tt);
+    if (t.due) {
+      const d = document.createElement('span');
+      d.className = 'dueChip' + (t.due < t0 && !t.done ? ' over' : t.due === t0 ? ' today' : '');
+      const dd = new Date(t.due + 'T00:00:00');
+      d.textContent = (t.due < t0 && !t.done ? '期限切れ ' : '') + `${dd.getMonth() + 1}/${dd.getDate()}`;
+      item.appendChild(d);
+    }
+    const del = document.createElement('button');
+    del.className = 'tDel'; del.textContent = '🗑';
+    del.onclick = async () => {
+      if (!await ask({ icon: '🗑', title: 'このやることを削除します', body: t.title, ok: '削除する', danger: true })) return;
+      db.todos = db.todos.filter(x => x.id !== t.id); save(); renderAll();
+    };
+    item.appendChild(del);
+    return item;
+  };
+  if (open.length) {
+    const s = document.createElement('p'); s.className = 'secLabel'; s.textContent = `やること（${open.length}）`;
+    v.appendChild(s);
+    open.forEach(t => v.appendChild(mk(t)));
+  }
+  if (done.length) {
+    const s = document.createElement('p'); s.className = 'secLabel'; s.textContent = `完了（${done.length}）`;
+    v.appendChild(s);
+    done.forEach(t => v.appendChild(mk(t)));
+  }
+}
+
+$('tdSave').onclick = () => {
+  const title = $('tdName').value.trim();
+  const due = $('tdDue').value || '';
+  if (!title && !tdPicked.length) { alert('メニューを選ぶか、内容を入れてください'); return; }
+  // 選んだメニューをそれぞれ1件のやることにする
+  for (const id of tdPicked) {
+    const m = db.menus.find(x => x.id === id);
+    if (m) db.todos.push({ id: uid(), title: m.title, due, done: false });
+  }
+  if (title) db.todos.push({ id: uid(), title, due, done: false });
+  tdPicked = [];
+  save(); closeAll(); renderAll();
+};
+
+// ---------- ナビ・タブ ----------
+let tab = 'cal';
+function switchTab(t) {
+  tab = t;
+  $('tabCal').classList.toggle('on', t === 'cal');
+  $('tabTodo').classList.toggle('on', t === 'todo');
+  $('calView').style.display = t === 'cal' ? '' : 'none';
+  $('todoView').style.display = t === 'todo' ? 'block' : 'none';
+}
+$('tabCal').onclick = () => switchTab('cal');
+$('tabTodo').onclick = () => { setPickMode(false); switchTab('todo'); };
+
+// 複数日えらび：カレンダーで日をタップ → まとめて定期予定に登録
+$('multiBtn').onclick = () => {
+  if (tab !== 'cal') switchTab('cal');
+  setPickMode(!pickMode);
+};
+$('pickClear').onclick = () => { pickDates.clear(); updatePickBar(); renderCal(); };
+$('pickCancel').onclick = () => setPickMode(false);
+$('pickReg').onclick = () => {
+  if (!pickDates.size) { alert('日をタップしてえらんでください'); return; }
+  const ds = [...pickDates].sort();
+  setPickMode(false);
+  openRegForm(null);       // 登録フォームを開いてから、えらんだ日を流し込む
+  rgDates = ds;
+  renderRgDates();
+};
+
+$('prevM').onclick = () => { ym.m--; if (ym.m < 0) { ym.m = 11; ym.y--; } renderCal(); };
+$('nextM').onclick = () => { ym.m++; if (ym.m > 11) { ym.m = 0; ym.y++; } renderCal(); };
+$('todayBtn').onclick = () => {
+  const n = new Date();
+  ym = { y: n.getFullYear(), m: n.getMonth() };
+  selDate = todayStr();
+  renderCal();
+};
+
+$('fab').onclick = () => {
+  if (tab === 'cal') openEvForm(null, selDate);
+  else openTdSheet('');
+};
+$('dayAddEvent').onclick = () => { const ds = selDate; closeAll(); openEvForm(null, ds); };
+$('dayAddTodo').onclick = () => { const ds = selDate; closeAll(); openTdSheet(ds); };
+
+function closeAll() {
+  document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open'));
+}
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeAll());
+document.querySelectorAll('.overlay').forEach(o =>
+  o.addEventListener('click', e => { if (e.target === e.currentTarget) closeAll(); }));
+
+function renderAll() { renderCal(); renderTodos(); }
+migrateNoAnchors();   // 旧登録に受講Noの基準日を後付け（不足分だけ補う）
+renderAll();
+</script>
+</body>
+</html>

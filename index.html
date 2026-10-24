@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>中受伴走アプリ</title>
+<meta name="description" content="中受伴走アプリ — プリント消しゴム・プリント管理・塾スケジュール・成績管理">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="中受伴走">
+<meta name="theme-color" content="#db2777">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    background: linear-gradient(160deg, #fdf2f8 0%, #f1f5f9 60%);
+    color: #1e293b;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header {
+    background: linear-gradient(135deg, #ec4899, #db2777);
+    color: #fff;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  header .backLink {
+    color: #fbcfe8; font-size: 12px; font-weight: 700; text-decoration: none;
+    padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.12);
+    white-space: nowrap;
+  }
+  header .titleWrap { text-align: center; line-height: 1.25; }
+  header .titleWrap .t1 { font-size: 17px; font-weight: 800; }
+  header .titleWrap .t2 { font-size: 10px; font-weight: 700; color: #fbcfe8; letter-spacing: .1em; }
+  header .spacer { width: 74px; }
+  .hbtns { display: flex; gap: 6px; }
+  .hbtn {
+    border: none; background: rgba(255,255,255,.14); color: #fff;
+    width: 34px; height: 34px; border-radius: 10px; font-size: 15px; cursor: pointer;
+  }
+  .hbtn:active { transform: scale(.92); }
+
+  main { flex: 1; padding: 20px 16px 28px; max-width: 480px; width: 100%; margin: 0 auto; }
+
+  .hello {
+    display: flex; align-items: center; gap: 12px;
+    background: #fff; border: 1.5px solid #fbcfe8; border-radius: 16px;
+    padding: 14px 16px; margin-bottom: 18px;
+    box-shadow: 0 4px 14px rgba(219,39,119,.08);
+  }
+  .hello .face { font-size: 34px; display: flex; align-items: center; }
+  .hello .avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid #fbcfe8; display: block; }
+  .hello p { font-size: 13px; font-weight: 700; line-height: 1.6; color: #475569; }
+  .profRow { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; }
+  .profPrev { width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0; background: #f1f5f9; display: flex; align-items: center; justify-content: center; font-size: 26px; overflow: hidden; border: 1.5px solid #e2e8f0; }
+  .profPrev img { width: 100%; height: 100%; object-fit: cover; }
+  #profModal { position: fixed; inset: 0; background: rgba(30,41,59,.55); display: none; align-items: center; justify-content: center; z-index: 40; }
+  #profModal.open { display: flex; }
+  .profSheet { background: #fff; border-radius: 18px; padding: 16px; width: min(92vw, 330px); }
+  .profSheet h2 { font-size: 15px; font-weight: 800; color: #db2777; margin-bottom: 12px; text-align: center; }
+  .cropWrap { position: relative; width: 260px; height: 260px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #0f172a; touch-action: none; }
+  #cropCanvas { position: absolute; left: 0; top: 0; width: 260px; height: 260px; }
+  .cropRing { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 9999px rgba(15,23,42,.5); border: 2px solid #fff; pointer-events: none; }
+
+  .sectionLabel { font-size: 13px; font-weight: 800; color: #db2777; margin: 0 2px 10px; letter-spacing: .05em; }
+
+  .menu { display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    display: flex; align-items: center; gap: 14px;
+    background: #fff; border: 1.5px solid #e2e8f0; border-radius: 16px;
+    padding: 16px; text-decoration: none; color: inherit;
+    box-shadow: 0 2px 10px rgba(30,41,59,.05);
+    position: relative;
+    min-height: 92px; box-sizing: border-box;   /* 説明の行数が違っても高さをそろえる */
+  }
+  .card.active { border-color: #f9a8d4; }
+  .card.active:active { transform: scale(.97); border-color: #db2777; }
+  .card .icon {
+    width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 26px;
+    background: #fce7f3;
+  }
+  .card .txt { flex: 1; min-width: 0; }
+  .card .txt .name { display: block; font-size: 15px; font-weight: 800; margin-bottom: 3px; }
+  .card .txt .desc { display: block; font-size: 12px; color: #64748b; line-height: 1.5; }
+  .card .arrow { color: #db2777; font-size: 20px; font-weight: 800; }
+  .card.soon { opacity: .62; }
+  .card.soon .icon { background: #f1f5f9; filter: grayscale(1); }
+  .badge {
+    font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    background: #e2e8f0; color: #64748b; flex-shrink: 0;
+  }
+  /* 成績管理の「コピペするだけ」の目印。気づいてもらいたいので色付きで目立たせる */
+  .easyTag {
+    display: inline-block; font-size: 10px; font-weight: 800; line-height: 1;
+    padding: 4px 7px; border-radius: 999px; margin-left: 6px; vertical-align: 1px;
+    background: linear-gradient(135deg, #db2777, #f472b6); color: #fff;
+    box-shadow: 0 2px 6px rgba(219, 39, 119, .35);
+  }
+  .privacy {
+    margin-top: 22px; text-align: center;
+    font-size: 11px; color: #94a3b8; line-height: 1.7;
+  }
+
+  /* ── アップデート情報 ── */
+  .updBanner {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    background: #fff; border: 1.5px solid #e2e8f0; border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 18px; cursor: pointer;
+    font-family: inherit; text-align: left;
+    box-shadow: 0 2px 10px rgba(30,41,59,.05);
+  }
+  .updBanner:active { transform: scale(.98); }
+  .updBanner .ico { font-size: 20px; flex-shrink: 0; }
+  .updBanner .txt { flex: 1; min-width: 0; }
+  .updBanner .lbl { display: block; font-size: 10px; font-weight: 800; color: #db2777; letter-spacing: .06em; }
+  .updBanner .latest {
+    display: block; font-size: 12px; font-weight: 700; color: #475569;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .updBanner .newBadge {
+    font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    background: #db2777; color: #fff; flex-shrink: 0;
+  }
+  .updBanner .arrow { color: #db2777; font-size: 18px; font-weight: 800; }
+  .hidden { display: none !important; }
+
+  #updModal, #setModal, #childModal {
+    position: fixed; inset: 0; background: rgba(30,41,59,.45);
+    display: none; align-items: flex-end; justify-content: center; z-index: 30;
+  }
+  #childModal { z-index: 31; }
+  #updModal.open, #setModal.open, #childModal.open { display: flex; }
+  .childCard {
+    display: flex; align-items: center; gap: 10px; border: 1.5px solid #fbcfe8;
+    border-radius: 12px; padding: 10px 12px; margin: 6px 0; background: #fff; cursor: pointer;
+  }
+  .childCard .cName { flex: 1; font-size: 14px; font-weight: 800; color: #334155; }
+  .childCard .cMeta { font-size: 11px; font-weight: 700; color: #94a3b8; }
+  .childCard .cEdit { font-size: 12px; font-weight: 800; color: #db2777; }
+  .setInput {
+    width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+    font-size: 15px; font-family: inherit; margin: 6px 0 14px;
+  }
+  .setLabel { font-size: 12px; font-weight: 800; color: #64748b; margin-top: 8px; }
+  .genderBtn {
+    flex: 1; padding: 12px 6px; border: 1.5px solid #cbd5e1; border-radius: 12px;
+    background: #fff; color: #475569; font-size: 13px; font-weight: 800; cursor: pointer;
+    font-family: inherit;
+  }
+  .genderBtn.on { border-color: #db2777; background: #fdf2f8; color: #db2777; }
+  html.otonDark .genderBtn { background: #0f1930; border-color: #33477a; color: #93a7cd; }
+  html.otonDark .genderBtn.on { border-color: #4c7dff; background: #1a2a4f; color: #6f9bff; }
+  .setSave {
+    width: 100%; padding: 13px; border: none; border-radius: 12px;
+    background: #db2777; color: #fff; font-size: 15px; font-weight: 800; cursor: pointer;
+  }
+  .updSheet {
+    background: #fff; width: 100%; max-width: 480px; max-height: 78vh;
+    border-radius: 20px 20px 0 0; display: flex; flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .updSheet .sheetHead {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px 10px; border-bottom: 1.5px solid #f1f5f9; flex-shrink: 0;
+  }
+  .updSheet .sheetHead h2 { font-size: 15px; font-weight: 800; color: #db2777; }
+  .updSheet .closeBtn {
+    border: none; background: #f1f5f9; color: #64748b; font-size: 14px; font-weight: 800;
+    width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  }
+  .updList { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 18px 20px; }
+  .updItem { padding: 14px 0; border-bottom: 1px solid #f1f5f9; }
+  .updItem .d { font-size: 10px; font-weight: 800; color: #94a3b8; letter-spacing: .05em; margin-bottom: 4px; }
+  .updItem .t { font-size: 13px; font-weight: 800; margin-bottom: 6px; line-height: 1.5; }
+  .updItem .b { font-size: 12px; color: #475569; line-height: 1.75; }
+
+  #helpModal { position: fixed; inset: 0; background: rgba(30,41,59,.45); display: none; align-items: flex-end; justify-content: center; z-index: 32; }
+  #helpModal.open { display: flex; }
+  .helpBody { padding: 4px 18px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .helpHero { display: flex; align-items: center; gap: 10px; background: #fdf2f8; border: 1.5px solid #fbcfe8; border-radius: 14px; padding: 10px 12px; margin: 8px 0 12px; }
+  .helpHero .face { font-size: 34px; flex-shrink: 0; }
+  .helpHero p { font-size: 12px; font-weight: 700; color: #9d174d; line-height: 1.6; }
+  .helpChips { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 0 12px; }
+  .helpChip { border: none; background: #fce7f3; color: #db2777; font-size: 11px; font-weight: 800; padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .helpSec { border: 1.5px solid #f1f5f9; border-radius: 12px; margin-bottom: 8px; overflow: hidden; scroll-margin-top: 10px; }
+  .helpSec summary { list-style: none; cursor: pointer; padding: 12px 14px; font-size: 13.5px; font-weight: 800; color: #334155; display: flex; align-items: center; gap: 8px; }
+  .helpSec summary::-webkit-details-marker { display: none; }
+  .helpSec summary::after { content: '▾'; margin-left: auto; color: #cbd5e1; }
+  .helpSec[open] summary::after { content: '▴'; color: #db2777; }
+  .helpSec .helpSecBody { padding: 0 14px 14px; font-size: 12.5px; color: #475569; line-height: 1.85; }
+  .helpSec .helpSecBody ol, .helpSec .helpSecBody ul { padding-left: 1.2em; margin: 4px 0; }
+  .helpSec .helpSecBody li { margin: 4px 0; }
+  .helpSec .helpSecBody p { margin: 6px 0; }
+  .helpNote { background: #f8fafc; border-radius: 8px; padding: 8px 10px; margin: 6px 0; font-size: 12px; color: #64748b; }
+  .helpTip { background: #fdf2f8; border: 1px solid #fbcfe8; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 12px; }
+  .helpWarn { background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 12px; color: #b91c1c; }
+  .helpTable { width: 100%; border-collapse: collapse; font-size: 11.5px; margin: 6px 0; }
+  .helpTable th, .helpTable td { border-bottom: 1px solid #f1f5f9; padding: 6px 4px; text-align: left; }
+</style>
+<link rel="stylesheet" href="dark.css">
+<script>if(localStorage.getItem('okan_theme')==='dark'){document.documentElement.classList.add('otonDark');var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content='#101c38';}</script>
+</head>
+<body>
+<header>
+  <div class="spacer"></div>
+  <div class="titleWrap"><div class="t1" id="appTitle">中受伴走アプリ</div></div>
+  <div class="hbtns">
+    <button class="hbtn" id="settingsBtn" title="設定">⚙️</button>
+    <button class="hbtn" id="refreshBtn" title="最新版に更新">🔄</button>
+  </div>
+</header>
+<main>
+  <div class="hello">
+    <span class="face" id="helloFace">👩</span>
+    <p id="helloMsg">「おかえり！<br>今日は何をしよか？」</p>
+  </div>
+
+  <button class="updBanner" id="updBanner">
+    <span class="ico">📢</span>
+    <span class="txt">
+      <span class="lbl">アップデート情報</span>
+      <span class="latest" id="updLatest">読み込み中…</span>
+    </span>
+    <span class="newBadge hidden" id="updNew">NEW</span>
+    <span class="arrow">›</span>
+  </button>
+
+  <p class="sectionLabel">メニュー</p>
+  <div class="menu">
+    <a class="card active" href="schedule.html">
+      <span class="icon">📅</span>
+      <span class="txt">
+        <span class="name">塾スケジュール</span>
+        <span class="desc">月カレンダーで塾・家の予定とやること（ToDo）を管理</span>
+      </span>
+      <span class="arrow">›</span>
+    </a>
+    <a class="card active" href="seiseki.html">
+      <span class="icon">📊</span>
+      <span class="txt">
+        <span class="name">成績管理<span class="easyTag">📋 コピペするだけ</span></span>
+        <span class="desc">成績表を貼るだけで取り込み。偏差値グラフ・復習テスト・最レ・灘合の記録</span>
+      </span>
+      <span class="arrow">›</span>
+    </a>
+    <a class="card active" href="prints.html">
+      <span class="icon">🗂</span>
+      <span class="txt">
+        <span class="name">プリント管理</span>
+        <span class="desc">保管したプリントを科目・No・授業の種類で整理、まとめて印刷</span>
+      </span>
+      <span class="arrow">›</span>
+    </a>
+    <a class="card active" href="eraser.html">
+      <span class="icon">🧹</span>
+      <span class="txt">
+        <span class="name">プリント消しゴム<span class="easyTag">🧪 自家製AI搭載</span></span>
+        <span class="desc">プリントを撮影して、鉛筆や赤・青ペンの書き込みだけを消してまっさらに戻す</span>
+      </span>
+      <span class="arrow">›</span>
+    </a>
+  </div>
+
+  <p class="privacy">🔒 入力した成績・予定・写真は、すべてこの端末の中だけに保存されます。<br>外部に送ることはありません（プリント消しゴムのAIも端末の中で動きます）。<br>浜学園とは関係のない、個人が作った非公式のアプリです。</p>
+</main>
+<div id="setModal">
+  <div class="updSheet">
+    <div class="sheetHead">
+      <h2>⚙️ 設定</h2>
+      <button class="closeBtn" id="setClose">✕</button>
+    </div>
+    <div style="padding: 10px 18px 20px; overflow-y: auto; -webkit-overflow-scrolling: touch">
+      <button class="setSave" id="helpBtn" style="background:#7c3aed;margin-bottom:16px">📘 使い方ガイド</button>
+      <p class="setLabel">お名前（アプリがこの名前で声をかけます）</p>
+      <input class="setInput" id="setName" placeholder="例：はなこ" autocomplete="off">
+      <p class="setLabel">🖼 プロフィール写真（ホームの顔に表示）</p>
+      <div class="profRow">
+        <span class="profPrev" id="profPrev">👩</span>
+        <button class="setSave" id="profPickBtn" style="flex:1;background:#0ea5e9;margin:0">写真を選ぶ</button>
+        <button class="setSave" id="profClearBtn" style="width:auto;padding:12px 14px;background:#e2e8f0;color:#475569;margin:0">消す</button>
+      </div>
+      <input type="file" id="profFile" accept="image/*" hidden>
+      <p class="setLabel">👦 お子さん（兄弟）の管理</p>
+      <div id="childList" style="margin:4px 0 6px"></div>
+      <button class="setSave" id="addChildBtn" style="background:#0ea5e9">＋ お子さんを追加</button>
+      <p style="font-size:11px;color:#94a3b8;margin:6px 0 14px">お子さんをタップすると、学年・クラス・志望校・目標偏差値・表示する講座を個別に設定できます。成績ページ上部の名前で、お子さんを切り替えられます。</p>
+      <p class="setLabel">つかう人</p>
+      <div style="display:flex;gap:8px;margin:6px 0 4px">
+        <button type="button" class="genderBtn" data-g="女" id="gFemale">👩 お母さん</button>
+        <button type="button" class="genderBtn" data-g="男" id="gMale">👨 お父さん</button>
+      </div>
+      <p class="setLabel">見た目</p>
+      <div style="display:flex;gap:8px;margin:6px 0 12px">
+        <button type="button" class="genderBtn themeBtn" data-t="light">☀️ ライト</button>
+        <button type="button" class="genderBtn themeBtn" data-t="dark">🌙 ダーク</button>
+      </div>
+      <button class="setSave" id="setSave">保存する</button>
+
+      <p class="setLabel" style="margin-top:20px;border-top:1px solid #f1f5f9;padding-top:16px">🗂 バックアップ</p>
+      <p style="font-size:11px;color:#94a3b8;margin:4px 0 8px;line-height:1.7">スケジュール・成績（お子さん全員分）・プリントは、すべてこの端末だけに保存されています。ブラウザの履歴やサイトのデータを消すと一緒に消えるので、機種変更にも備えて、ときどきバックアップを取っておくと安心です。</p>
+      <button class="setSave" id="backupBtn" style="background:#0d9488">💾 バックアップを取る</button>
+      <p style="font-size:11px;color:#94a3b8;margin:8px 0 0;line-height:1.7">元に戻すときは、下の「📥 取り込む」でバックアップファイルを選んでください。</p>
+
+      <p class="setLabel" style="margin-top:20px;border-top:1px solid #f1f5f9;padding-top:16px">👫 夫婦でデータを共有</p>
+      <p style="font-size:11px;color:#94a3b8;margin:4px 0 8px;line-height:1.7">書き出したファイルをLINEなどで送り、相手のアプリで取り込むと、スケジュールやプリントが合体します（同じものは、取り込んだファイルの内容で上書き）</p>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:6px 0">
+        <input type="checkbox" id="expSched" checked style="width:19px;height:19px;accent-color:#db2777"> スケジュール・やること・子供の名前
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:6px 0">
+        <input type="checkbox" id="expSeiseki" checked style="width:19px;height:19px;accent-color:#db2777"> 成績（公開テスト・復習テストなど）
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:6px 0 12px">
+        <input type="checkbox" id="expPrints" style="width:19px;height:19px;accent-color:#db2777"> 保管したプリント（画像・ファイルが大きくなります）
+      </label>
+      <div id="expChildWrap" style="display:none;margin:4px 0 8px">
+        <p class="setLabel" style="margin:0 0 4px">👦 書き出す成績のお子さん</p>
+        <select class="setInput" id="expChild" style="margin:0"></select>
+        <p style="font-size:11px;color:#94a3b8;margin:4px 0 0">ここで選んだお子さんの成績だけが書き出されます</p>
+      </div>
+      <div id="impChildWrap" style="display:none;margin:4px 0 8px">
+        <p class="setLabel" style="margin:0 0 4px">👦 成績データの取り込み先（どのお子さん？）</p>
+        <select class="setInput" id="impChild" style="margin:0"></select>
+        <p style="font-size:11px;color:#94a3b8;margin:4px 0 0">成績データは、ここで選んだお子さんの成績として取り込まれます（スケジュール・プリントは共通）</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="setSave" id="expBtn" style="background:#0d9488">📤 書き出す</button>
+        <button class="setSave" id="impDataBtn" style="background:#475569">📥 取り込む</button>
+      </div>
+      <input type="file" id="impDataFile" accept=".json,.txt,text/plain,application/json" hidden>
+      <button class="setSave" id="impPasteBtn" style="background:#7c3aed;margin-top:8px">📋 貼り付けて取り込む（ファイル保存できない時）</button>
+      <div id="pasteArea" style="display:none;margin-top:8px">
+        <textarea id="pasteBox" placeholder="コピーしたデータをここに長押し→ペースト" style="width:100%;height:110px;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:12px;font-family:inherit;box-sizing:border-box"></textarea>
+        <p id="pasteStatus" style="font-size:12px;font-weight:700;color:#64748b;margin:6px 2px;line-height:1.7">書き出したファイルをメモアプリなどで開いて全文をコピーし、枠を長押し→「ペースト」。貼り付けると自動で取り込みます</p>
+        <button class="setSave" id="pasteGo" style="background:#7c3aed;margin-top:2px">この内容を取り込む</button>
+      </div>
+      <p style="text-align:center;font-size:10px;color:#94a3b8;margin-top:14px">バージョン v1</p>
+    </div>
+  </div>
+</div>
+
+<!-- プロフィール写真の位置合わせ（クロップ） -->
+<div id="profModal">
+  <div class="profSheet">
+    <h2>プロフィール写真の位置合わせ</h2>
+    <div class="cropWrap" id="cropWrap"><canvas id="cropCanvas"></canvas><div class="cropRing"></div></div>
+    <div style="display:flex;align-items:center;gap:8px;margin:12px 0 4px">
+      <span style="font-size:14px">🔍</span>
+      <input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" style="flex:1;accent-color:#db2777;height:28px">
+    </div>
+    <p style="font-size:11px;color:#94a3b8;margin:0 0 12px;text-align:center">ドラッグで位置、2本指またはスライダーで拡大縮小</p>
+    <div style="display:flex;gap:10px">
+      <button class="setSave" id="cropCancel" style="background:#e2e8f0;color:#475569">やめる</button>
+      <button class="setSave" id="cropOk">この範囲にする</button>
+    </div>
+  </div>
+</div>
+
+<!-- お子さん個別設定モーダル -->
+<div id="childModal">
+  <div class="updSheet">
+    <div class="sheetHead">
+      <h2 id="childModalTitle">お子さんの設定</h2>
+      <button class="closeBtn" id="childClose">✕</button>
+    </div>
+    <div style="padding:10px 18px 20px;overflow-y:auto;-webkit-overflow-scrolling:touch">
+      <p class="setLabel">お子さんの名前</p>
+      <input class="setInput" id="cmName" placeholder="例：たろう" autocomplete="off">
+      <div style="display:flex;gap:8px">
+        <div style="flex:1"><p class="setLabel">学年</p>
+          <select class="setInput" id="cmGrade2"><option value="1">小1</option><option value="2">小2</option><option value="3">小3</option><option value="4">小4</option><option value="5" selected>小5</option><option value="6">小6</option></select>
+        </div>
+        <div style="flex:1"><p class="setLabel">クラス</p><select class="setInput" id="cmClass2"></select></div>
+      </div>
+      <div id="cmCurrWrap2"><p class="setLabel">カリキュラム（小1〜3）</p>
+        <select class="setInput" id="cmCurr2"><option>通常マスター</option><option>土曜マスター</option></select>
+      </div>
+      <p class="setLabel">🎯 志望校と目標偏差値（成績グラフに「◯◯ライン」として出ます）</p>
+      <div style="display:flex;gap:8px">
+        <input class="setInput" id="cmGoalSchool" placeholder="志望校（例：○○中）" autocomplete="off" style="flex:2">
+        <input class="setInput" id="cmGoalDev" type="number" inputmode="decimal" placeholder="目標偏差値" min="30" max="80" step="0.5" style="flex:1">
+      </div>
+      <p class="setLabel">📚 成績に表示する受講講座</p>
+      <div id="cmCourses" style="margin:2px 0 4px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:6px 0"><input type="checkbox" data-course="fukushu" checked style="width:19px;height:19px;accent-color:#db2777"> マスター（復習テスト）</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:6px 0"><input type="checkbox" data-course="saire" checked style="width:19px;height:19px;accent-color:#db2777"> 最高レベル特訓 算数</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:6px 0"><input type="checkbox" data-course="saikoku" checked style="width:19px;height:19px;accent-color:#db2777"> 最高レベル特訓 国語</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:6px 0"><input type="checkbox" data-course="nadago" checked style="width:19px;height:19px;accent-color:#db2777"> 灘合（灘中合格特訓）</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:6px 0"><input type="checkbox" data-course="shakai" style="width:19px;height:19px;accent-color:#db2777"> 社会（4科目で受講）</label>
+      </div>
+      <p style="font-size:11px;color:#94a3b8;margin:2px 0 12px">チェックした講座のタブだけが成績管理に出ます（公開は常に表示。マスターを外すと⚖️クラス替えも隠れます）</p>
+      <button class="setSave" id="cmSaveBtn">保存する</button>
+      <button class="setSave" id="cmDeleteBtn" style="background:#ef4444;margin-top:8px;display:none">このお子さんを削除</button>
+    </div>
+  </div>
+</div>
+
+<div id="updModal">
+  <div class="updSheet">
+    <div class="sheetHead">
+      <h2>📢 中受伴走アプリのアップデート</h2>
+      <button class="closeBtn" id="updClose">✕</button>
+    </div>
+    <div class="updList" id="updList"></div>
+  </div>
+</div>
+
+<div id="helpModal">
+  <div class="updSheet">
+    <div class="sheetHead">
+      <h2>📘 使い方ガイド</h2>
+      <button class="closeBtn" id="helpClose">✕</button>
+    </div>
+    <div class="helpBody">
+      <div class="helpHero">
+        <span class="face" id="helpFace">👩</span>
+        <p>わからんことがあったら、ここ見たら大丈夫やで。気になるところをタップして開いてな。</p>
+      </div>
+      <div class="helpChips">
+        <button class="helpChip" data-help-jump="h-start">🚀 はじめに</button>
+        <button class="helpChip" data-help-jump="h-sched">📅 スケジュール</button>
+        <button class="helpChip" data-help-jump="h-seiseki">📊 成績管理</button>
+        <button class="helpChip" data-help-jump="h-prints">🗂 プリント管理</button>
+        <button class="helpChip" data-help-jump="h-eraser">🧹 消しゴム</button>
+        <button class="helpChip" data-help-jump="h-child">👦 兄弟・お子さん</button>
+        <button class="helpChip" data-help-jump="h-backup">💾 バックアップ・共有</button>
+        <button class="helpChip" data-help-jump="h-words">📖 ことば</button>
+        <button class="helpChip" data-help-jump="h-trouble">🛠 こまったとき</button>
+        <button class="helpChip" data-help-jump="h-about">ℹ️ このアプリについて</button>
+      </div>
+
+      <details class="helpSec" id="h-start" open>
+        <summary>🚀 はじめに</summary>
+        <div class="helpSecBody">
+          <p><b>最初にやること（3つ）</b></p>
+          <ol>
+            <li><b>ホーム画面に追加する</b>　iPhoneはSafariの共有ボタン（四角から上向きの矢印）→「ホーム画面に追加」、Androidはメニュー（︙）→「ホーム画面に追加」。アプリのように開けて、データも消えにくくなります</li>
+            <li><b>⚙️でお子さんを登録する</b>　右上の⚙️ →「＋ お子さんを追加」で、名前・学年・クラスを入れます。成績はお子さんごとに分けて保存されます</li>
+            <li><b>ときどきバックアップを取る</b>　⚙️ →「💾 バックアップを取る」。月に1回くらいが目安です</li>
+          </ol>
+          <p><b>できること</b></p>
+          <ul>
+            <li><b>📅 塾スケジュール</b>　カレンダーで塾と家の予定、やること（ToDo）を管理</li>
+            <li><b>📊 成績管理</b>　浜学園マイページの成績表を貼るだけで取り込み。偏差値や順位の推移をグラフで見られる</li>
+            <li><b>🗂 プリント管理</b>　プリントの画像を保管・整理して、まとめて印刷</li>
+            <li><b>🧹 プリント消しゴム</b>　プリントの写真から、鉛筆や赤ペンの書き込みを消す</li>
+          </ul>
+          <p class="helpNote">右上の <b>⚙️</b> が設定（この使い方ガイドもここ）。<b>🔄</b> は最新版に更新するボタンです。新しい機能が出てこないときはまずこれを押してください。</p>
+        </div>
+      </details>
+
+      <details class="helpSec" id="h-sched">
+        <summary>📅 塾スケジュールの使い方</summary>
+        <div class="helpSecBody">
+          <ol>
+            <li>日付をタップすると、その日の予定・やることを追加できます</li>
+            <li>毎週・隔週の授業は「📋登録」からまとめて登録できます</li>
+            <li>講習のように飛び飛びの日は、「複数日」ボタンでカレンダーから日をえらんでまとめて登録できます</li>
+          </ol>
+          <p class="helpNote">よくやる家庭学習（計算ドリル・漢字・最レの直しなど）は「✅ やることメニュー」に登録しておくと、あとでボタン1つで追加できます。</p>
+          <p class="helpNote">塾が休みの日は、日付をタップしたシートのいちばん下「🚫 この日を調整日（塾お休み）にする」を押してください。受講Noが進まず、ずれずに済みます。</p>
+          <p class="helpNote">画面上の <b>✅</b> タブでは、やることを期限の近い順に一覧でチェックできます。</p>
+        </div>
+      </details>
+
+      <details class="helpSec" id="h-seiseki">
+        <summary>📊 成績管理の使い方</summary>
+        <div class="helpSecBody">
+          <p><b>いちばん簡単なのは「📋 貼り付け取り込み」</b>です。</p>
+          <ol>
+            <li>浜学園マイページで成績表を表示する</li>
+            <li>表をコピーする<br>・スマホ：表を長押し →「すべて選択」→「コピー」<br>・パソコン：表をドラッグして選択 → Ctrl＋C（うまく選べなければ Ctrl＋A → Ctrl＋C でページごと）</li>
+            <li>アプリの「📋 貼り付け取り込み」を開いて貼り付け、「解析する」</li>
+          </ol>
+          <p class="helpNote">同じテスト・同じ月を読み込んでも、上書きされるだけで重複しません。何度貼っても大丈夫です。手で入れたいときは右下の「＋」から。</p>
+          <table class="helpTable">
+            <tr><th>タブ</th><th>内容</th></tr>
+            <tr><td>⚖️ クラス替え</td><td>A表・B表の点数と、クラス替えの目安。灘中合格特訓の受講資格の見込みも。<b>判定は作者の個人的な見解による目安で、浜学園の公式発表ではありません</b>。小6以降は判定しません</td></tr>
+            <tr><td>公開</td><td>公開学力テストの偏差値・順位の推移</td></tr>
+            <tr><td>復習テスト・最レ算数・最レ国語・灘合</td><td>回ごとの点数と、クラス内順位の推移</td></tr>
+            <tr><td>講習</td><td>季節講習のテストの記録</td></tr>
+            <tr><td>模試</td><td>判定テストや各種模試の記録</td></tr>
+          </table>
+          <p class="helpNote">グラフは2本指で拡大、1本指で左右に移動できます。グラフの下の教科名をタップすると、その線を表示/非表示にできます。</p>
+          <p class="helpNote">兄弟がいる場合は、画面上の名前のプルダウンで、いま見ている・記録している子を切り替えられます。</p>
+        </div>
+      </details>
+
+      <details class="helpSec" id="h-prints">
+        <summary>🗂 プリント管理の使い方</summary>
+        <div class="helpSecBody">
+          <p>プリントの画像を、科目・No・授業の種類ごとに整理して保管します。入れ方は2つです。</p>
+          <ul>
+            <li>プリント消しゴムで仕上げて「📚 プリント管理に保管」</li>
+            <li>写真アプリなどにある画像を「📥 取り込み」（複数枚まとめてOK）</li>
+          </ul>
+          <p class="helpNote">まとめて印刷するときは、右上の「選択」→ 印刷したいプリントをタップ →「🖨 印刷」。</p>
+        </div>
+      </details>
+
+      <details class="helpSec" id="h-eraser">
+        <summary>🧹 プリント消しゴムの使い方</summary>
+        <div class="helpSecBody">
+          <ol>
+            <li>「📷 プリントを撮影」または「🖼 写真から選ぶ」</li>
+            <li>「✨ AIで消す」を押す（この端末の中だけで処理します。写真はどこにも送りません）</li>
+            <li>消え残りは「🧽けす」で指でこすって消す</li>
+            <li>保存前に「押すと元画像」で見比べて、印刷の文字や数字が欠けていないか確かめる</li>
+          </ol>
+          <p class="helpNote">黒ペンなど消えにくい書き込みは、別の会社のアプリ「宿題スキャナー」で消してから「🖼 写真から選ぶ」で読み込む方法もあります。<b>ダウンロードは無料ですが、アプリ内課金（有料の機能）があります</b>。料金はストアでご確認ください。</p>
+          <p class="helpNote">消したプリントは、ご家庭での学習の範囲でお使いください。</p>
+        </div>
+      </details>
+
+      <details class="helpSec" id="h-child">
+        <summary>👦 兄弟・お子さんの管理</summary>
+        <div class="helpSecBody">
+          <p>⚙️設定の「お子さん（兄弟）の管理」から、お子さんを追加できます。学年・クラス・志望校・目標偏差値・受講講座を、それぞれ個別に設定できます。</p>
+          <p class="helpNote">成績データはお子さんごとに分けて保存されています。名前を変えても、ほかの子と混ざることはありません。</p>
+          <div class="helpWarn">⚠️ お子さんを「削除」すると、その子の成績データも完全に消えます（元に戻せません）。名前を変えたいだけのときは、削除ではなく編集から名前を直してください。</div>
+        </div>
+      </details>
+
+      <details class="helpSec" id="h-backup">
+        <summary>💾 バックアップ・データ共有</summary>
+        <div class="helpSecBody">
+          <p>データはすべてこの端末のブラウザの中だけに保存されています。<b>ブラウザの履歴やサイトのデータを消すと、アプリのデータも消えます</b>。機種変更にも備えて、ときどきバックアップを取ってください。</p>
+          <table class="helpTable">
+            <tr><th></th><th>何を書き出す？</th><th>いつ使う？</th></tr>
+            <tr><td>💾 バックアップ</td><td>お子さん<b>全員分</b>をまとめて1ファイルに</td><td>自分の端末の保存用</td></tr>
+            <tr><td>📤 書き出す</td><td>選んだ<b>1人分</b>の成績など</td><td>夫婦でデータを共有するとき</td></tr>
+          </table>
+          <p class="helpNote">できたファイルは、iPhoneなら「ファイルに保存」、AndroidやパソコンならダウンロードフォルダやGoogleドライブなどに保存しておきます。</p>
+          <p class="helpNote">戻すときは、どちらも「📥 取り込む」で同じファイルを選びます。<b>同じ予定・同じ成績は、取り込んだファイルの内容で上書きされます</b>。古いファイルを取り込むと、あとで直した内容が元に戻ることがあるので、なるべく新しいファイルを使ってください。</p>
+        </div>
+      </details>
+
+      <details class="helpSec" id="h-words">
+        <summary>📖 ことばの説明</summary>
+        <div class="helpSecBody">
+          <table class="helpTable">
+            <tr><th>ことば</th><th>意味</th></tr>
+            <tr><td>公開</td><td>公開学力テスト（毎月の模試）</td></tr>
+            <tr><td>復テ</td><td>マスターコースの復習テスト</td></tr>
+            <tr><td>最レ</td><td>最高レベル特訓（算数・国語）</td></tr>
+            <tr><td>灘合</td><td>灘中合格特訓</td></tr>
+            <tr><td>個人票</td><td>浜学園マイページの成績個人票。月ごとの成績のまとめ</td></tr>
+            <tr><td>A表</td><td>その月の「復テの平均点＋公開の平均点」（200点満点）</td></tr>
+            <tr><td>B表</td><td>A表の2か月分の合計。クラス替えの判定に使われる点数</td></tr>
+          </table>
+        </div>
+      </details>
+
+      <details class="helpSec" id="h-trouble">
+        <summary>🛠 こまったとき</summary>
+        <div class="helpSecBody">
+          <p><b>新しい機能が出てこない</b>　右上の🔄「最新版に更新」を押してください。</p>
+          <p><b>貼り付け取り込みがうまくいかない</b>　浜学園マイページでページごとコピー（スマホは長押し→「すべて選択」→「コピー」、パソコンは Ctrl＋A → Ctrl＋C）して、そのまま貼り付けてください（必要な所だけ拾います）。</p>
+          <p><b>兄弟のデータが混ざった気がする</b>　成績ページ上部の名前プルダウンで、今どの子を見ているか確認してください。まちがって記録してしまったテストは、開いて「削除」で消せます。</p>
+          <p><b>データが消えた／端末を変えた</b>　バックアップファイルがあれば「📥 取り込む」で復元できます。バックアップを取っていなかった場合、この端末に残っていないデータは復元できません。</p>
+          <p><b>消しゴムでうまく消えない</b>　黒ペンの書き込みは自家製AIが苦手な場合があります。🧽けすで手直しするか、「宿題スキャナー」アプリで消してから「🖼 写真から選ぶ」で読み込んでください（ダウンロードは無料ですが、アプリ内課金＝有料の機能があります。料金はストアでご確認ください）。</p>
+        </div>
+      </details>
+
+      <details class="helpSec" id="h-about">
+        <summary>ℹ️ このアプリについて</summary>
+        <div class="helpSecBody">
+          <p><b>非公式のアプリです</b>　中受伴走アプリは、浜学園に通う子の保護者が個人で作ったアプリです。<b>浜学園とは関係がなく、浜学園の公式アプリではありません</b>。「浜学園」は同社の名称です。</p>
+          <p><b>免責</b>　クラス判定・順位・受講資格の見込みなどは、作者の個人的な見解や推定による目安です。正確さは保証できません。成績や合否を保証するものでもありません。大事な判断は、必ず浜学園の公式の案内でご確認ください。</p>
+          <p><b>プライバシー</b>　入力した成績・予定・写真は、すべてこの端末の中だけに保存されます。外部に送ることはなく、アクセス解析も使っていません。</p>
+          <p><b>使っているもの</b>　プリント消しゴムのAIは ONNX Runtime Web（© Microsoft Corporation, MIT License）を使っています（<a href="THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">ライセンス全文</a>）。</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+// 端末にデータを保持するようOSへ依頼（容量整理時の自動削除を防ぐ）
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+// ---------- おかんの語りかけ＆名前登録 ----------
+const NAME_KEY = 'okan_user_name';
+function renderHello() {
+  const n = (localStorage.getItem(NAME_KEY) || '').trim();
+  const el = document.getElementById('helloMsg');
+  if (!n) {
+    el.innerHTML = '「おかえり！<br>今日は何をしよか？」<br><small style="color:#94a3b8;font-size:11px">⚙️で名前を登録すると呼びかけてくれます</small>';
+    return;
+  }
+  const msgs = [
+    `「${n}さん、<br>今日も頑張っていきましょう！」`,
+    `「おかえり、${n}さん！<br>今日は何をしよか？」`,
+    `「${n}さん、お疲れさま。<br>ぼちぼちいこか！」`,
+    `「${n}さん、<br>今日もようやってるで！」`,
+    `「${n}さん、無理せんと<br>いきましょうね」`
+  ];
+  el.innerHTML = msgs[Math.floor(Math.random() * msgs.length)];
+}
+renderHello();
+
+const CHILDREN_KEY = 'okan_children';
+const GENDER_KEY = 'okan_gender';
+const THEME_KEY = 'okan_theme';   // 見た目（light/dark）。つかう人とは別に選ぶ
+// ホームの顔：プロフィール写真があれば表示、なければ性別の絵文字
+function renderFace() {
+  const el = document.getElementById('helloFace');
+  if (!el) return;
+  const img = localStorage.getItem('okan_profile_img');
+  if (img) el.innerHTML = `<img class="avatar" src="${img}" alt="">`;
+  else el.textContent = (localStorage.getItem(GENDER_KEY) || '') === '男' ? '👨' : '👩';
+}
+renderFace();
+function renderGenderBtns() {
+  const g = localStorage.getItem(GENDER_KEY) || '女';
+  document.querySelectorAll('.genderBtn:not(.themeBtn)').forEach(b => b.classList.toggle('on', b.dataset.g === g));
+  const t = localStorage.getItem(THEME_KEY) || 'light';
+  document.querySelectorAll('.themeBtn').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+}
+document.querySelectorAll('.genderBtn:not(.themeBtn)').forEach(b => {
+  b.onclick = () => document.querySelectorAll('.genderBtn:not(.themeBtn)').forEach(x => x.classList.toggle('on', x === b));
+});
+document.querySelectorAll('.themeBtn').forEach(b => {
+  b.onclick = () => document.querySelectorAll('.themeBtn').forEach(x => x.classList.toggle('on', x === b));
+});
+document.getElementById('settingsBtn').onclick = () => {
+  document.getElementById('setName').value = localStorage.getItem(NAME_KEY) || '';
+  renderChildList();
+  syncImpChild();
+  renderProfPreview();
+  renderGenderBtns();
+  document.getElementById('setModal').classList.add('open');
+};
+
+// ---------- プロフィール写真（選択→位置合わせ→保存） ----------
+function renderProfPreview() {
+  const el = document.getElementById('profPrev');
+  const img = localStorage.getItem('okan_profile_img');
+  el.innerHTML = img ? `<img src="${img}" alt="">` : ((localStorage.getItem(GENDER_KEY) || '') === '男' ? '👨' : '👩');
+}
+document.getElementById('profPickBtn').onclick = () => document.getElementById('profFile').click();
+document.getElementById('profClearBtn').onclick = () => { localStorage.removeItem('okan_profile_img'); renderProfPreview(); renderFace(); };
+document.getElementById('profFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openCropper(f); };
+
+const CROP = 260;
+let cropImg = null, cS0 = 1, cS = 1, cTx = 0, cTy = 0, cIW = 0, cIH = 0;
+function drawCrop() {
+  const c = document.getElementById('cropCanvas');
+  c.width = CROP; c.height = CROP;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, CROP, CROP);
+  x.drawImage(cropImg, cTx, cTy, cIW * cS, cIH * cS);
+}
+function clampCrop() {
+  const w = cIW * cS, h = cIH * cS;
+  cTx = Math.min(0, Math.max(CROP - w, cTx));
+  cTy = Math.min(0, Math.max(CROP - h, cTy));
+}
+function openCropper(file) {
+  const img = new Image();
+  img.onload = () => {
+    cropImg = img; cIW = img.naturalWidth; cIH = img.naturalHeight;
+    cS0 = Math.max(CROP / cIW, CROP / cIH); cS = cS0;
+    cTx = (CROP - cIW * cS) / 2; cTy = (CROP - cIH * cS) / 2;
+    document.getElementById('cropZoom').value = 1;
+    drawCrop();
+    document.getElementById('profModal').classList.add('open');
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+}
+document.getElementById('cropZoom').oninput = function () {
+  const ns = cS0 * (+this.value);
+  const f = CROP / 2;
+  cTx = f - (f - cTx) * (ns / cS); cTy = f - (f - cTy) * (ns / cS);
+  cS = ns; clampCrop(); drawCrop();
+};
+// クロップ内のドラッグ／ピンチ
+const cropWrap = document.getElementById('cropWrap');
+const cTouch = new Map(); let cPan = null, cPinch = null;
+cropWrap.addEventListener('pointerdown', e => {
+  cropWrap.setPointerCapture(e.pointerId);
+  cTouch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (cTouch.size === 2) {
+    const [a, b] = [...cTouch.values()];
+    cPinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: cS, tx0: cTx, ty0: cTy, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+    cPan = null;
+  } else if (cTouch.size === 1) {
+    cPan = { x: e.clientX, y: e.clientY, tx: cTx, ty: cTy };
+  }
+});
+cropWrap.addEventListener('pointermove', e => {
+  if (!cTouch.has(e.pointerId)) return;
+  cTouch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const r = cropWrap.getBoundingClientRect();
+  if (cPinch && cTouch.size >= 2) {
+    const [a, b] = [...cTouch.values()];
+    const ns = Math.max(cS0, cPinch.s0 * (Math.hypot(a.x - b.x, a.y - b.y) || 1) / cPinch.d0);
+    const fx = cPinch.mx - r.left, fy = cPinch.my - r.top;
+    cTx = fx - (fx - cPinch.tx0) * (ns / cPinch.s0);
+    cTy = fy - (fy - cPinch.ty0) * (ns / cPinch.s0);
+    cS = ns; document.getElementById('cropZoom').value = Math.min(4, cS / cS0);
+    clampCrop(); drawCrop();
+  } else if (cPan && cTouch.size === 1) {
+    cTx = cPan.tx + (e.clientX - cPan.x); cTy = cPan.ty + (e.clientY - cPan.y);
+    clampCrop(); drawCrop();
+  }
+});
+function cropEnd(e) { cTouch.delete(e.pointerId); if (cTouch.size < 2) cPinch = null; if (!cTouch.size) cPan = null; }
+cropWrap.addEventListener('pointerup', cropEnd);
+cropWrap.addEventListener('pointercancel', cropEnd);
+document.getElementById('cropCancel').onclick = () => document.getElementById('profModal').classList.remove('open');
+document.getElementById('profModal').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('open'); });
+document.getElementById('cropOk').onclick = () => {
+  const out = document.createElement('canvas'); out.width = 240; out.height = 240;
+  const r = 240 / CROP;
+  out.getContext('2d').drawImage(cropImg, cTx * r, cTy * r, cIW * cS * r, cIH * cS * r);
+  try { localStorage.setItem('okan_profile_img', out.toDataURL('image/jpeg', 0.85)); } catch (err) { alert('画像の保存に失敗しました（サイズが大きすぎるかも）'); return; }
+  document.getElementById('profModal').classList.remove('open');
+  renderProfPreview(); renderFace();
+};
+
+// ---------- お子さん（兄弟）プロフィール v2 ----------
+// 1件＝{id, name, grade, cls, curr, goalSchool, goalDev, courses:{fukushu,saire,saikoku,nadago,shakai}}
+// 成績データは name や並び順ではなく id に紐づく（下の ensureChildIds/seikeyFor 参照）。
+function readChildrenV2() {
+  let v; try { v = JSON.parse(localStorage.getItem('okan_children_v2')); } catch (e) { }
+  if (Array.isArray(v)) return v;
+  // 旧データから移行（名前配列＋メタ＋グローバルの志望校/講座）
+  let names = []; try { names = JSON.parse(localStorage.getItem('okan_children')) || []; } catch (e) { }
+  let meta = {}; try { meta = JSON.parse(localStorage.getItem('okan_child_meta')) || {}; } catch (e) { }
+  let courses = null; try { courses = JSON.parse(localStorage.getItem('okan_courses')); } catch (e) { }
+  const gS = localStorage.getItem('okan_goal_school') || '', gD = localStorage.getItem('okan_goal_dev') || '';
+  return names.map((n, i) => ({
+    name: n, grade: (meta[n] && meta[n].grade) || '', cls: (meta[n] && meta[n].cls) || '', curr: (meta[n] && meta[n].curr) || '',
+    goalSchool: i === 0 ? gS : '', goalDev: i === 0 ? gD : '', courses: (i === 0 && courses) ? courses : {}
+  }));
+}
+function writeChildrenV2(arr) {
+  localStorage.setItem('okan_children_v2', JSON.stringify(arr));
+  localStorage.setItem(CHILDREN_KEY, JSON.stringify(arr.map(c => c.name).filter(Boolean)));
+  const meta = {};
+  arr.forEach(c => { if (c.name) meta[c.name] = { grade: +c.grade || undefined, cls: c.cls || '', curr: c.curr || '' }; });
+  localStorage.setItem('okan_child_meta', JSON.stringify(meta));
+}
+
+// ---------- お子さんの成績データキー（お子さんごとに固定のIDで紐づける） ----------
+// 名前や並び順（一番上＝旧仕様の okan_seiseki_v1）に頼ると、削除や並び替えで
+// 成績データの持ち主がズレてしまうため、お子さんに一意なIDを振って固定する。
+function ensureChildIds() {
+  const arr = readChildrenV2();
+  let changed = false;
+  arr.forEach(c => { if (!c.id) { c.id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); changed = true; } });
+  if (changed) writeChildrenV2(arr);
+  return arr;
+}
+function idForChildName(name) { const c = ensureChildIds().find(x => x.name === name); return c ? c.id : null; }
+const SEISEKI_MIGRATED_KEY = 'okan_seiseki_id_migrated_v1';
+function migrateSeisekiToIds() {
+  if (localStorage.getItem(SEISEKI_MIGRATED_KEY)) return;
+  const arr = ensureChildIds();
+  arr.forEach((c, i) => {
+    const idKey = 'okan_seiseki_id__' + c.id;
+    if (localStorage.getItem(idKey) != null) return;
+    let src = localStorage.getItem('okan_seiseki_v1__' + c.name);
+    if (src == null && i === 0) src = localStorage.getItem('okan_seiseki_v1');   // 旧仕様：一番上の子だけが無印キー
+    if (src != null) localStorage.setItem(idKey, src);
+  });
+  localStorage.setItem(SEISEKI_MIGRATED_KEY, '1');
+}
+migrateSeisekiToIds();
+// お子さんを登録する前に記録した成績（無印キー）を、1人目のお子さんに引き継ぐ（毎回確認）
+function adoptUnassignedSeiseki() {
+  const raw = localStorage.getItem('okan_seiseki_v1');
+  const arr = ensureChildIds();
+  if (raw == null || !arr.length) return;
+  const idKey = 'okan_seiseki_id__' + arr[0].id;
+  if (localStorage.getItem(idKey) != null) return;
+  localStorage.setItem(idKey, raw);
+  localStorage.removeItem('okan_seiseki_v1');
+}
+adoptUnassignedSeiseki();
+// 誤って登録した名前を削除したときの一覧（データ共有で相手の端末から復活しないように）
+const DELETED_NAMES_KEY = 'okan_children_deleted_names';
+function deletedNames() { try { return new Set(JSON.parse(localStorage.getItem(DELETED_NAMES_KEY)) || []); } catch (e) { return new Set(); } }
+function addDeletedName(n) { const s = deletedNames(); s.add(n); localStorage.setItem(DELETED_NAMES_KEY, JSON.stringify([...s])); }
+function removeDeletedName(n) { const s = deletedNames(); s.delete(n); localStorage.setItem(DELETED_NAMES_KEY, JSON.stringify([...s])); }
+function renderChildList() {
+  const arr = readChildrenV2();
+  const wrap = document.getElementById('childList');
+  if (!arr.length) { wrap.innerHTML = '<p style="font-size:12px;color:#94a3b8;margin:4px 0 10px">まだ登録がありません。「＋お子さんを追加」から登録してください。</p>'; return; }
+  wrap.innerHTML = arr.map((c, i) => {
+    const m = [c.grade ? '小' + c.grade : '', c.cls ? c.cls + 'クラス' : '', c.goalSchool ? '🎯' + c.goalSchool : ''].filter(Boolean).join('・');
+    return `<div class="childCard" data-idx="${i}"><span class="cName">${c.name || '(名前未設定)'}<br><span class="cMeta">${m || '未設定'}</span></span><span class="cEdit">編集 ›</span></div>`;
+  }).join('');
+  wrap.querySelectorAll('.childCard').forEach(el => el.onclick = () => openChildModal(+el.dataset.idx));
+}
+
+// ---------- お子さん個別設定モーダル ----------
+let editingChildIdx = -1;
+function fillChildClassCurr(grade, cls, curr) {
+  const classes = grade >= 4 ? ['V', 'S', 'H'] : ['S', 'H'];
+  document.getElementById('cmClass2').innerHTML = classes.map(c => `<option ${cls === c ? 'selected' : ''}>${c}クラス</option>`).join('');
+  const w = document.getElementById('cmCurrWrap2');
+  if (grade <= 3) { w.style.display = ''; document.getElementById('cmCurr2').value = curr || '通常マスター'; }
+  else { w.style.display = 'none'; }
+}
+function openChildModal(idx) {
+  const arr = readChildrenV2();
+  editingChildIdx = idx;
+  const c = idx >= 0 ? arr[idx] : { name: '', grade: 5, cls: '', curr: '', goalSchool: '', goalDev: '', courses: {} };
+  document.getElementById('childModalTitle').textContent = idx >= 0 ? 'お子さんの設定' : 'お子さんを追加';
+  document.getElementById('cmName').value = c.name || '';
+  const g = +c.grade || 5;
+  document.getElementById('cmGrade2').value = g;
+  fillChildClassCurr(g, c.cls, c.curr);
+  document.getElementById('cmGoalSchool').value = c.goalSchool || '';
+  document.getElementById('cmGoalDev').value = c.goalDev || '';
+  const cs = c.courses || {};
+  document.querySelectorAll('#cmCourses [data-course]').forEach(ch => { ch.checked = ch.dataset.course === 'shakai' ? cs.shakai === true : cs[ch.dataset.course] !== false; });
+  document.getElementById('cmDeleteBtn').style.display = idx >= 0 ? '' : 'none';
+  document.getElementById('childModal').classList.add('open');
+}
+document.getElementById('cmGrade2').onchange = () => fillChildClassCurr(+document.getElementById('cmGrade2').value, document.getElementById('cmClass2').value.replace('クラス', ''), document.getElementById('cmCurr2').value);
+document.getElementById('addChildBtn').onclick = () => openChildModal(-1);
+document.getElementById('childClose').onclick = () => document.getElementById('childModal').classList.remove('open');
+document.getElementById('childModal').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('open'); });
+document.getElementById('cmSaveBtn').onclick = () => {
+  const name = document.getElementById('cmName').value.trim();
+  if (!name) { alert('お子さんの名前を入れてください'); return; }
+  const arr = readChildrenV2();
+  if (arr.some((c, i) => c.name === name && i !== editingChildIdx)) { alert('同じ名前のお子さんがすでにいます'); return; }
+  const g = +document.getElementById('cmGrade2').value;
+  let cls = document.getElementById('cmClass2').value.replace('クラス', '');
+  if (g < 4 && cls === 'V') cls = 'S';
+  const courses = {};
+  document.querySelectorAll('#cmCourses [data-course]').forEach(ch => { courses[ch.dataset.course] = ch.checked; });
+  const existing = editingChildIdx >= 0 ? arr[editingChildIdx] : null;
+  const rec = { id: (existing && existing.id) || ('c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)), name, grade: g, cls, curr: g <= 3 ? document.getElementById('cmCurr2').value : '', goalSchool: document.getElementById('cmGoalSchool').value.trim(), goalDev: document.getElementById('cmGoalDev').value.trim(), courses };
+  if (editingChildIdx >= 0) arr[editingChildIdx] = rec; else arr.push(rec);
+  writeChildrenV2(arr);
+  removeDeletedName(name);   // 一度削除した名前でも、あらためて登録したら復活を許す
+  document.getElementById('childModal').classList.remove('open');
+  renderChildList(); syncImpChild();
+};
+document.getElementById('cmDeleteBtn').onclick = () => {
+  const arr = readChildrenV2();
+  if (editingChildIdx < 0 || !arr[editingChildIdx]) return;
+  const c = arr[editingChildIdx];
+  if (!confirm(`「${c.name}」を一覧から削除します。この子の成績データも完全に削除されます（元に戻せません）。\nよろしいですか？`)) return;
+  arr.splice(editingChildIdx, 1);
+  writeChildrenV2(arr);
+  if (c.id) localStorage.removeItem('okan_seiseki_id__' + c.id);
+  addDeletedName(c.name);   // 夫婦間のデータ共有で相手の端末から名前が復活しないように
+  if (localStorage.getItem('okan_active_child') === c.name) localStorage.removeItem('okan_active_child');
+  document.getElementById('childModal').classList.remove('open');
+  renderChildList(); syncImpChild();
+};
+
+// 成績JSONの取り込み先／書き出し元（お子さん）
+function syncImpChild() {
+  const cs = childrenList();
+  const act = localStorage.getItem('okan_active_child');
+  const wrap = document.getElementById('impChildWrap');
+  const sel = document.getElementById('impChild');
+  const expWrap = document.getElementById('expChildWrap');
+  const expSel = document.getElementById('expChild');
+  if (cs.length >= 2) {
+    sel.innerHTML = cs.map(c => `<option>${c}</option>`).join('');
+    if (act && cs.includes(act)) sel.value = act;
+    wrap.style.display = '';
+    expSel.innerHTML = cs.map(c => `<option>${c}</option>`).join('');
+    if (act && cs.includes(act)) expSel.value = act;
+    expWrap.style.display = '';
+  } else { wrap.style.display = 'none'; expWrap.style.display = 'none'; }
+}
+function importChild() {
+  const w = document.getElementById('impChildWrap');
+  const s = document.getElementById('impChild');
+  return (w.style.display !== 'none' && s.value) ? s.value : undefined;
+}
+// 書き出す成績の対象（複数お子さんがいれば expChild で明示的に選んだ子。1人ならその子）
+function exportChild() {
+  const w = document.getElementById('expChildWrap');
+  const s = document.getElementById('expChild');
+  if (w.style.display !== 'none' && s.value) return s.value;
+  return childrenList()[0] || '';
+}
+// 兄弟がいるとき、成績を別の子に誤って上書きしないよう取り込み先を確認する
+function confirmSeisekiTarget(obj) {
+  if (!obj || !obj.seiseki) return true;          // 成績データなしなら関係なし
+  const cs = childrenList();
+  if (cs.length < 2) return true;                 // お子さんが1人なら迷わない
+  const target = importChild() || cs[0];
+  let msg = `成績データを「${target}」の成績として取り込みます。よろしいですか？`;
+  if (obj.seisekiChild && obj.seisekiChild !== target) {
+    msg = `⚠ このデータは「${obj.seisekiChild}」の成績として書き出されたものですが、取り込み先は「${target}」になっています。\n本当に「${target}」へ取り込みますか？（ふつうは「${obj.seisekiChild}」を選びます）`;
+  }
+  return confirm(msg + `\n\n（ちがう場合はキャンセルして、上の「取り込み先のお子さん」を選び直してください）`);
+}
+document.getElementById('setClose').onclick = () => document.getElementById('setModal').classList.remove('open');
+document.getElementById('setModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+});
+document.getElementById('setSave').onclick = () => {
+  localStorage.setItem(NAME_KEY, document.getElementById('setName').value.trim());
+  // お子さん（名前・学年・クラス・志望校・講座）は個別モーダルで保存済み
+  const gBtn = document.querySelector('.genderBtn.on:not(.themeBtn)');
+  localStorage.setItem(GENDER_KEY, gBtn ? gBtn.dataset.g : '女');
+  // 見た目（ライト／ダーク）。変わったら全体に効かせるため読み直す
+  const tBtn = document.querySelector('.themeBtn.on');
+  const newTheme = tBtn ? tBtn.dataset.t : 'light';
+  const oldTheme = localStorage.getItem(THEME_KEY) || 'light';
+  localStorage.setItem(THEME_KEY, newTheme);
+  document.getElementById('setModal').classList.remove('open');
+  if (newTheme !== oldTheme) { location.reload(); return; }
+  renderHello();
+};
+
+// ---------- 夫婦間のデータ共有（書き出し／取り込み） ----------
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('okan_prints', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('prints', { keyPath: 'id' });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbAllPrints() {
+  const d = await idbOpen();
+  return new Promise((res, rej) => {
+    const q = d.transaction('prints').objectStore('prints').getAll();
+    q.onsuccess = () => res(q.result || []);
+    q.onerror = () => rej(q.error);
+  });
+}
+async function idbPutPrint(rec) {
+  const d = await idbOpen();
+  return new Promise((res, rej) => {
+    const t = d.transaction('prints', 'readwrite');
+    t.objectStore('prints').put(rec);
+    t.oncomplete = res; t.onerror = () => rej(t.error);
+  });
+}
+const blobToB64 = b => new Promise((res, rej) => {
+  const f = new FileReader();
+  f.onload = () => res(String(f.result).split(',')[1]);
+  f.onerror = rej;
+  f.readAsDataURL(b);
+});
+function b64ToBlob(b64, type) {
+  const bin = atob(b64);
+  const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type: type || 'image/png' });
+}
+
+async function buildPrintsExport() {
+  const list = [];
+  for (const r of await idbAllPrints()) {
+    list.push({
+      id: r.id, grade: r.grade || '', month: r.month || '',
+      subject: r.subject, no: r.no, type: r.type, date: r.date,
+      blob: await blobToB64(r.blob), blobType: r.blob.type,
+      thumb: r.thumb ? await blobToB64(r.thumb) : null, thumbType: r.thumb ? r.thumb.type : null
+    });
+  }
+  return list;
+}
+async function buildExportObj(withSched, withPrints, withSeiseki, seisekiTarget) {
+  const obj = { app: 'chuju-mama-banso', ver: 1, date: new Date().toISOString().slice(0, 10) };
+  if (withSched) {
+    try { obj.sched = JSON.parse(localStorage.getItem('okan_sched_v1')) || null; } catch (e) { obj.sched = null; }
+    try { obj.children = JSON.parse(localStorage.getItem(CHILDREN_KEY)) || []; } catch (e) { obj.children = []; }
+  }
+  if (withSeiseki) {
+    const active = seisekiTarget || (childrenList()[0] || '');
+    try { obj.seiseki = JSON.parse(localStorage.getItem(seikeyFor(active))) || null; } catch (e) { obj.seiseki = null; }
+    if (obj.seiseki && active) obj.seisekiChild = active;   // どの子の成績かを記録（取り込み時の誤り防止）
+  }
+  if (withPrints) obj.prints = await buildPrintsExport();
+  return obj;
+}
+// バックアップ：夫婦間共有とちがい、お子さん全員分の成績をIDごとまとめて1ファイルに。復元は「取り込む」から。
+async function buildBackupObj() {
+  const obj = { app: 'chuju-mama-banso', ver: 1, date: new Date().toISOString().slice(0, 10), kind: 'backup' };
+  try { obj.sched = JSON.parse(localStorage.getItem('okan_sched_v1')) || null; } catch (e) { obj.sched = null; }
+  obj.childrenV2 = ensureChildIds();
+  obj.seisekiAll = {};
+  obj.childrenV2.forEach(c => {
+    try { obj.seisekiAll[c.id] = JSON.parse(localStorage.getItem('okan_seiseki_id__' + c.id)) || null; } catch (e) { obj.seisekiAll[c.id] = null; }
+  });
+  // お子さん未登録のまま記録した成績も入れる
+  try { obj.seisekiNoChild = JSON.parse(localStorage.getItem('okan_seiseki_v1')) || null; } catch (e) { obj.seisekiNoChild = null; }
+  obj.prints = await buildPrintsExport();
+  obj.name = localStorage.getItem(NAME_KEY) || '';
+  return obj;
+}
+
+// お子さんごとの成績キー（名前や並び順ではなく、固定のIDに紐づける。seiseki.html と同じ規則）
+function childrenList() { try { return JSON.parse(localStorage.getItem(CHILDREN_KEY)) || []; } catch (e) { return []; } }
+function seikeyFor(child) {
+  const id = idForChildName(child);
+  return id ? ('okan_seiseki_id__' + id) : 'okan_seiseki_v1';
+}
+// 同じテストの判定：公開=同じ月／その他=同じid、またはidが違っても
+// 「同じ日付＋同じ内容（科目・回）」なら同一とみなす（手入力とJSON取り込みの二重登録防止）
+function mergeSeisekiInto(skey, incoming) {
+  let cur;
+  try { cur = JSON.parse(localStorage.getItem(skey)) || null; } catch (e) { cur = null; }
+  if (!cur) cur = {};
+  const sameRec = (k, a, b) => {
+    if (k === 'kokai') return a.ym === b.ym;
+    if (k === 'atotal') return a.ym === b.ym && (a.course || 'マスター') === (b.course || 'マスター');
+    if (a.id === b.id) return true;
+    if (a.date !== b.date) return false;
+    if (k === 'fukushu') return (a.subject || '') === (b.subject || '') && (a.no ?? null) === (b.no ?? null);
+    if (k === 'mosi') return (a.name || '') === (b.name || '');   // 模試：同じ日・同じテスト名
+    if (k === 'koushuu') return (a.subject || '') === (b.subject || '') && (a.no ?? null) === (b.no ?? null);
+    return (a.no ?? null) === (b.no ?? null);   // saire/nadago：同じ日・同じ回
+  };
+  let n = 0;
+  for (const k of ['kokai', 'fukushu', 'saire', 'saikoku', 'nadago', 'atotal', 'mosi', 'koushuu']) {
+    if (!Array.isArray(cur[k])) cur[k] = [];
+    for (const it of (incoming[k] || [])) {
+      const i = cur[k].findIndex(x => sameRec(k, x, it));
+      if (i >= 0) cur[k][i] = it; else cur[k].push(it);
+      n++;
+    }
+  }
+  localStorage.setItem(skey, JSON.stringify(cur));
+  return n;
+}
+async function importDataObj(obj, targetChild) {
+  if (!obj || obj.app !== 'chuju-mama-banso') throw new Error('このアプリのファイルではありません');
+  const result = { sched: 0, todos: 0, events: 0, prints: 0, children: 0 };
+  if (obj.sched) {
+    let cur;
+    try { cur = JSON.parse(localStorage.getItem('okan_sched_v1')) || null; } catch (e) { cur = null; }
+    if (!cur) cur = { events: [], weekly: [], todos: [] };
+    const mergeBy = (dst, src) => {
+      let n = 0;
+      for (const it of (src || [])) {
+        const i = dst.findIndex(x => x.id === it.id);
+        if (i >= 0) dst[i] = it; else dst.push(it);
+        n++;
+      }
+      return n;
+    };
+    result.sched = mergeBy(cur.weekly, obj.sched.weekly);
+    result.events = mergeBy(cur.events, obj.sched.events);
+    result.todos = mergeBy(cur.todos, obj.sched.todos);
+    if (obj.sched.menus) { if (!Array.isArray(cur.menus)) cur.menus = []; mergeBy(cur.menus, obj.sched.menus); }   // やることメニュー
+    if (obj.sched.adjust) cur.adjust = [...new Set([...(cur.adjust || []), ...obj.sched.adjust])];   // 調整日は合体
+    localStorage.setItem('okan_sched_v1', JSON.stringify(cur));
+  }
+  if (obj.childrenV2 && obj.childrenV2.length) {
+    // バックアップからの復元：IDでお子さんのプロフィールを合体する（既存の内容は上書きしない）
+    const arr = readChildrenV2();
+    const gone = deletedNames();
+    let changed = false;
+    for (const bc of obj.childrenV2) {
+      if (!bc.id || !bc.name || gone.has(bc.name)) continue;
+      if (!arr.some(x => x.id === bc.id || x.name === bc.name)) { arr.push(bc); changed = true; }
+    }
+    if (changed) writeChildrenV2(arr);
+    result.children = arr.length;
+  } else if (obj.children && obj.children.length) {
+    let kids;
+    try { kids = JSON.parse(localStorage.getItem(CHILDREN_KEY)) || []; } catch (e) { kids = []; }
+    const gone = deletedNames();   // この端末でいったん削除した名前は、相手のデータを取り込んでも復活させない
+    const merged = [...new Set([...kids, ...obj.children.filter(n => !gone.has(n))])];
+    localStorage.setItem(CHILDREN_KEY, JSON.stringify(merged));
+    result.children = merged.length;
+  }
+  if (obj.seisekiAll) {
+    // バックアップからの復元：お子さん全員分をIDごとに合体
+    for (const [id, data] of Object.entries(obj.seisekiAll)) {
+      if (!data) continue;
+      result.seiseki = (result.seiseki || 0) + mergeSeisekiInto('okan_seiseki_id__' + id, data);
+    }
+    if (obj.seisekiNoChild) result.seiseki = (result.seiseki || 0) + mergeSeisekiInto(seikeyFor(childrenList()[0] || ''), obj.seisekiNoChild);
+  } else if (obj.seiseki) {
+    const skey = seikeyFor(targetChild);
+    result.seiseki = (result.seiseki || 0) + mergeSeisekiInto(skey, obj.seiseki);
+    result.seisekiChild = targetChild || (childrenList()[0] || '');
+  }
+  if (obj.prints) {
+    for (const p of obj.prints) {
+      await idbPutPrint({
+        id: p.id, grade: p.grade || '', month: p.month || '',
+        subject: p.subject, no: p.no, type: p.type, date: p.date,
+        blob: b64ToBlob(p.blob, p.blobType),
+        thumb: p.thumb ? b64ToBlob(p.thumb, p.thumbType) : null
+      });
+      result.prints++;
+    }
+  }
+  return result;
+}
+
+async function downloadOrShareJson(obj, name) {
+  const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  // PC(マウス操作)はnavigator.share対応でもOSの共有パネルが出て保存されないことがあるため、
+  // タッチ操作の端末（スマホ・タブレット）のときだけ共有シートを使う
+  const isTouchDevice = matchMedia('(pointer: coarse)').matches;
+  if (isTouchDevice && navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({ files: [file] }).catch(() => {});
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+}
+document.getElementById('expBtn').onclick = async () => {
+  const withSched = document.getElementById('expSched').checked;
+  const withPrints = document.getElementById('expPrints').checked;
+  const withSeiseki = document.getElementById('expSeiseki').checked;
+  if (!withSched && !withPrints && !withSeiseki) { alert('書き出す内容を選んでください'); return; }
+  const btn = document.getElementById('expBtn');
+  btn.textContent = '⏳ 書き出し中…';
+  try {
+    const obj = await buildExportObj(withSched, withPrints, withSeiseki, withSeiseki ? exportChild() : undefined);
+    await downloadOrShareJson(obj, `中受伴走データ_${obj.date.replace(/-/g, '')}.json`);
+  } catch (e) {
+    console.error(e);
+    alert('書き出しに失敗しました');
+  } finally {
+    btn.textContent = '📤 書き出す';
+  }
+};
+
+document.getElementById('backupBtn').onclick = async () => {
+  const btn = document.getElementById('backupBtn');
+  btn.textContent = '⏳ バックアップ中…';
+  try {
+    const obj = await buildBackupObj();
+    await downloadOrShareJson(obj, `中受伴走バックアップ_${obj.date.replace(/-/g, '')}.json`);
+  } catch (e) {
+    console.error(e);
+    alert('バックアップに失敗しました');
+  } finally {
+    btn.textContent = '💾 バックアップを取る';
+  }
+};
+
+document.getElementById('impDataBtn').onclick = () => document.getElementById('impDataFile').click();
+document.getElementById('impDataFile').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const obj = JSON.parse((await f.text()).replace(/^\uFEFF/, '').trim());
+    if (!confirmSeisekiTarget(obj)) return;
+    const r = await importDataObj(obj, importChild());
+    alert(`取り込みました！\nスケジュール${r.sched}件・予定${r.events}件・やること${r.todos}件・プリント${r.prints}枚・成績${r.seiseki || 0}件${r.seisekiChild ? '（' + r.seisekiChild + '）' : ''}`);
+  } catch (err) {
+    console.error(err);
+    alert('取り込みに失敗しました：' + err.message);
+  }
+};
+
+// ---------- 貼り付けて取り込む（iPhoneでファイル保存がうまくいかない時の道）----------
+document.getElementById('impPasteBtn').onclick = async () => {
+  const area = document.getElementById('pasteArea');
+  const opening = area.style.display === 'none';
+  area.style.display = opening ? '' : 'none';
+  if (!opening) return;
+  // クリップボードにこのアプリのデータがあれば自動で入れる（権限NGなら手動ペースト）
+  try {
+    const t = await navigator.clipboard.readText();
+    if (t && t.includes('chuju-mama-banso')) document.getElementById('pasteBox').value = t;
+  } catch (e) { /* 手動ペーストしてもらう */ }
+  // 画面外に隠れないよう貼り付け欄までスクロール
+  setTimeout(() => {
+    document.getElementById('pasteBox').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    document.getElementById('pasteBox').focus();
+  }, 60);
+};
+function setPasteStatus(msg, kind) {
+  const p = document.getElementById('pasteStatus');
+  p.textContent = msg;
+  p.style.color = kind === 'ok' ? '#16a34a' : kind === 'ng' ? '#ef4444' : '#64748b';
+}
+async function doPasteImport(fromAuto) {
+  const box = document.getElementById('pasteBox');
+  const txt = box.value.replace(/^\uFEFF/, '').trim();
+  if (!txt) {
+    if (!fromAuto) setPasteStatus('まだ何も貼り付けられていません。枠を長押し→「ペースト」してください', 'ng');
+    return;
+  }
+  let obj;
+  try {
+    obj = JSON.parse(txt);
+  } catch (e) {
+    // 自動判定中は貼り付け途中の可能性があるので静かに待つ
+    if (fromAuto) setPasteStatus('貼り付けを確認中…', '');
+    else setPasteStatus('❌ 内容が途中で切れているか、データ以外の文字が混ざっています。書き出したファイルをメモアプリなどで開いて、全文をコピーし直してください', 'ng');
+    return;
+  }
+  // 兄弟がいて成績を含むとき：誤って別の子に上書きしないよう自動取り込みせず、必ず取り込み先を確認する
+  if (obj.seiseki && childrenList().length >= 2) {
+    const target = importChild() || childrenList()[0];
+    if (fromAuto) {
+      setPasteStatus(`「${target}」の成績として取り込む準備ができました。取り込み先が合っていれば下の「この内容を取り込む」を押してください（変える場合は上の「取り込み先のお子さん」で選び直し）`, '');
+      return;
+    }
+    if (!confirmSeisekiTarget(obj)) { setPasteStatus('取り込みを中止しました。上の「取り込み先のお子さん」を確認してください', 'ng'); return; }
+  }
+  try {
+    const r = await importDataObj(obj, importChild());
+    box.value = '';
+    setPasteStatus(`✅ 取り込みました！ 成績${r.seiseki || 0}件${r.seisekiChild ? '（' + r.seisekiChild + 'の成績）' : ''}・スケジュール${r.sched}件・予定${r.events}件・やること${r.todos}件。ホームに戻って成績管理を開いてください`, 'ok');
+  } catch (err) {
+    console.error(err);
+    setPasteStatus('❌ 取り込みに失敗しました：' + err.message, 'ng');
+  }
+}
+document.getElementById('pasteGo').onclick = () => doPasteImport(false);
+document.getElementById('pasteBox').addEventListener('input', () => {
+  clearTimeout(window._pasteTimer);
+  window._pasteTimer = setTimeout(() => doPasteImport(true), 500);
+});
+window.addEventListener('error', e => {
+  const area = document.getElementById('pasteArea');
+  if (area && area.style.display !== 'none') setPasteStatus('❌ アプリ内エラー：' + (e.message || '不明'), 'ng');
+});
+
+// ---------- 最新版に更新 ----------
+document.getElementById('refreshBtn').onclick = async () => {
+  const btn = document.getElementById('refreshBtn');
+  btn.textContent = '⏳';
+  try {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k.startsWith('okan-gakuen-')).map(k => caches.delete(k)));
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.update()));
+    }
+  } catch (e) { /* オフライン等は無視してリロード */ }
+  location.reload();
+};
+
+// アップデート情報（updates.json）
+const SEEN_KEY = 'okan_updates_seen';
+let updates = [];
+
+fetch('updates.json', { cache: 'no-cache' })
+  .then(r => r.json())
+  .then(list => {
+    updates = list;
+    const latest = list[0];
+    document.getElementById('updLatest').textContent = latest ? latest.title : 'まだありません';
+    if (latest && localStorage.getItem(SEEN_KEY) !== latest.date + latest.ver) {
+      document.getElementById('updNew').classList.remove('hidden');
+    }
+  })
+  .catch(() => { document.getElementById('updLatest').textContent = '読み込めませんでした'; });
+
+document.getElementById('updBanner').onclick = () => {
+  const listEl = document.getElementById('updList');
+  listEl.innerHTML = '';
+  for (const u of updates) {
+    const item = document.createElement('div');
+    item.className = 'updItem';
+    const d = document.createElement('p'); d.className = 'd'; d.textContent = u.date + '　' + (u.ver || '');
+    const t = document.createElement('p'); t.className = 't'; t.textContent = u.title;
+    const b = document.createElement('p'); b.className = 'b'; b.textContent = u.body;
+    item.append(d, t, b);
+    listEl.appendChild(item);
+  }
+  document.getElementById('updModal').classList.add('open');
+  if (updates[0]) localStorage.setItem(SEEN_KEY, updates[0].date + updates[0].ver);
+  document.getElementById('updNew').classList.add('hidden');
+};
+document.getElementById('updClose').onclick = () => document.getElementById('updModal').classList.remove('open');
+document.getElementById('updModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+});
+
+// ---------- 使い方ガイド ----------
+document.getElementById('helpBtn').onclick = () => {
+  document.getElementById('helpFace').textContent = (localStorage.getItem(GENDER_KEY) || '') === '男' ? '👨' : '👩';
+  document.getElementById('helpModal').classList.add('open');
+};
+document.getElementById('helpClose').onclick = () => document.getElementById('helpModal').classList.remove('open');
+document.getElementById('helpModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+});
+document.querySelectorAll('.helpChip').forEach(b => {
+  b.onclick = () => {
+    const sec = document.getElementById(b.dataset.helpJump);
+    if (!sec) return;
+    sec.open = true;
+    sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+});
+</script>
+</body>
+</html>

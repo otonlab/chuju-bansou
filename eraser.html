@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>中受伴走｜プリント消しゴム</title>
+<meta name="description" content="プリントを撮影して、手書きの部分だけを消すアプリ">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="中受伴走">
+<meta name="theme-color" content="#db2777">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+    display: flex;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    overscroll-behavior: none;
+  }
+  header {
+    background: #db2777;
+    color: #fff;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    margin-top: calc(-1 * env(safe-area-inset-top));
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  header .backLink {
+    color: #fbcfe8; font-size: 12px; font-weight: 700; text-decoration: none;
+    padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.12);
+    white-space: nowrap;
+  }
+  header .titleWrap { text-align: center; line-height: 1.25; }
+  header .titleWrap .t1 { font-size: 17px; font-weight: 800; }
+  header .titleWrap .t2 { font-size: 10px; font-weight: 700; color: #fbcfe8; letter-spacing: .1em; }
+  header .spacer { width: 74px; }
+  main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ---- 初期画面 ---- */
+  #home {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px; padding: 24px;
+  }
+  #home .tip {
+    color: #64748b; font-size: 13px; line-height: 1.7; text-align: center;
+  }
+  #home .recoApp {
+    color: #0f766e; background: #ccfbf1; border-radius: 12px; font-size: 12px; line-height: 1.7;
+    text-align: left; padding: 10px 14px; margin: 4px 18px; max-width: 420px;
+  }
+  #home .recoApp p { margin: 0 0 8px; }
+  #home .recoLinks { display: flex; gap: 8px; flex-wrap: wrap; }
+  #home .recoLinks a {
+    flex: 1; min-width: 130px; text-align: center; text-decoration: none;
+    background: #0f766e; color: #fff; font-weight: 800; font-size: 12px;
+    padding: 8px 10px; border-radius: 9px; white-space: nowrap;
+  }
+  #home .devNote {
+    font-size: 12px; font-weight: 800; color: #7c3aed; background: #f3e8ff;
+    border-radius: 999px; padding: 7px 14px; margin: 6px auto 0; display: inline-block;
+  }
+  #home .loveNote {
+    font-size: 14px; font-weight: 900; color: #be123c; background: #ffe4e6;
+    border: 1.5px solid #fda4af; border-radius: 14px; padding: 10px 18px;
+    margin: 10px auto 0; display: inline-block; box-shadow: 0 2px 8px rgba(190,18,60,.12);
+  }
+  .bigBtn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; max-width: 340px;
+    padding: 18px;
+    border: none; border-radius: 16px;
+    font-size: 18px; font-weight: 700;
+    background: #db2777; color: #fff;
+    box-shadow: 0 4px 12px rgba(219,39,119,.3);
+    cursor: pointer;
+  }
+  .bigBtn.sub { background: #fff; color: #db2777; border: 2px solid #db2777; box-shadow: none; }
+  .bigBtn:active { transform: scale(.97); }
+
+  /* ---- 編集画面 ---- */
+  #editor { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+  #canvasWrap {
+    flex: 1; overflow: auto; -webkit-overflow-scrolling: touch;
+    background: #cbd5e1; display: flex; align-items: flex-start; justify-content: center;
+    padding: 4px;
+    touch-action: none; overscroll-behavior: contain;
+  }
+  #canvasWrap.zoomed { justify-content: flex-start; }
+  #canvasBox { position: relative; display: inline-block; font-size: 0; will-change: transform; }
+  #outCanvas { max-width: 100%; height: auto; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); touch-action: none; display: block; }
+  #ovCanvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  #controls {
+    flex-shrink: 0;
+    background: #fff;
+    border-top: 1px solid #e2e8f0;
+    padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .row label { font-size: 12px; font-weight: 700; color: #475569; white-space: nowrap; }
+  input[type=range] { flex: 1; accent-color: #db2777; height: 26px; }
+  .rangeEnd { font-size: 11px; color: #94a3b8; }
+
+  .chipRow { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip {
+    padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    border: 1.5px solid #cbd5e1; background: #fff; color: #475569; cursor: pointer;
+  }
+  .chip.on { background: #fce7f3; border-color: #db2777; color: #db2777; }
+  .chip.mode.on { background: #db2777; border-color: #db2777; color: #fff; }
+  .chip:active { transform: scale(.95); }
+  .grow { flex: 1; }
+
+  .btnRow { display: flex; gap: 10px; }
+  .btn {
+    flex: 1; padding: 13px; border: none; border-radius: 12px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .btn:active { transform: scale(.97); }
+  #saveBtn { background: #db2777; color: #fff; flex: 2; }
+  #newBtn { background: #e2e8f0; color: #475569; }
+  #compareBtn { background: #fff; border: 1.5px solid #cbd5e1; color: #475569; user-select: none; -webkit-user-select: none; }
+  #compareBtn.holding { background: #fef3c7; border-color: #f59e0b; color: #b45309; }
+
+  /* ---- ローディング ---- */
+  #loading {
+    position: fixed; inset: 0; background: rgba(255,255,255,.85);
+    display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+    z-index: 10;
+  }
+  .spinner {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 4px solid #fce7f3; border-top-color: #db2777;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading p { font-size: 14px; font-weight: 700; color: #db2777; }
+
+  /* 自家製AIのスキャン演出（全画面・網掛け＋走査線） */
+  #scan { position: fixed; inset: 0; z-index: 60; display: none; background: #0b1020; overflow: hidden; }
+  #scan.on { display: block; }
+  #scanImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: .82; }
+  #scan .mesh {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(56,189,248,.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,.16) 1px, transparent 1px);
+    background-size: 26px 26px; mix-blend-mode: screen;
+  }
+  #scan .beam {
+    position: absolute; left: 0; right: 0; top: 0; height: 22%;
+    background: linear-gradient(180deg, transparent, rgba(56,189,248,.55) 42%, rgba(186,230,253,.95) 50%, rgba(56,189,248,.55) 58%, transparent);
+    box-shadow: 0 0 26px 6px rgba(56,189,248,.5);
+    /* transform はコンポジタ側で動くので、推論でメインスレッドが詰まっても止まらない */
+    will-change: transform; animation: beam 1.5s linear infinite;
+  }
+  #scan .frame { position: absolute; inset: 18px; border: 1.5px solid rgba(56,189,248,.5); border-radius: 12px; box-shadow: inset 0 0 40px rgba(56,189,248,.15); }
+  #scan .corner { position: absolute; width: 26px; height: 26px; border: 2.5px solid #7dd3fc; }
+  #scan .c1 { top: 12px; left: 12px; border-right: none; border-bottom: none; border-radius: 8px 0 0 0; }
+  #scan .c2 { top: 12px; right: 12px; border-left: none; border-bottom: none; border-radius: 0 8px 0 0; }
+  #scan .c3 { bottom: 12px; left: 12px; border-right: none; border-top: none; border-radius: 0 0 0 8px; }
+  #scan .c4 { bottom: 12px; right: 12px; border-left: none; border-top: none; border-radius: 0 0 8px 0; }
+  #scan .scanMsg {
+    position: absolute; left: 0; right: 0; bottom: calc(40px + env(safe-area-inset-bottom)); text-align: center;
+    color: #bae6fd; font-size: 14px; font-weight: 800; letter-spacing: .12em; text-shadow: 0 0 12px rgba(56,189,248,.6);
+  }
+  #scan .scanMsg small { display: block; font-size: 11px; font-weight: 700; color: #7dd3fc; opacity: .8; letter-spacing: .06em; margin-top: 5px; }
+  /* 自分の高さ(22%container)基準で、画面上端の外から下端の外まで translate */
+  @keyframes beam { 0% { transform: translateY(-120%); } 100% { transform: translateY(475%); } }
+  #scan .mesh { will-change: transform; animation: meshmove 3s linear infinite; }
+  @keyframes meshmove { 0% { transform: translateY(0); } 100% { transform: translateY(26px); } }
+
+  #toast {
+    position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    background: #1e293b; color: #fff; font-size: 13px; font-weight: 700;
+    padding: 10px 18px; border-radius: 999px; opacity: 0; transition: opacity .3s;
+    pointer-events: none; z-index: 20; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ---- AI消しゴム ---- */
+  .aiRow { display: flex; gap: 8px; }
+  #aiBtn, #keepBtn {
+    flex: 1; padding: 11px; border: none; border-radius: 12px;
+    font-size: 14px; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, #7c3aed, #db2777); cursor: pointer;
+  }
+  #aiBtn:active, #keepBtn:active { transform: scale(.97); }
+  .modalOverlay {
+    position: fixed; inset: 0; background: rgba(30,41,59,.45);
+    display: none; align-items: flex-end; justify-content: center; z-index: 30;
+  }
+  .modalOverlay.open { display: flex; }
+  .sheet {
+    background: #fff; width: 100%; max-width: 480px; max-height: 82vh;
+    border-radius: 20px 20px 0 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  .sheet h2 { font-size: 15px; font-weight: 800; color: #7c3aed; margin-bottom: 10px; }
+  .sheet p { font-size: 12px; color: #475569; line-height: 1.75; margin-bottom: 10px; }
+  .sheet .warn { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 10px; padding: 10px 12px; color: #92400e; }
+  .sheet a { color: #7c3aed; font-weight: 700; }
+  .sheet input {
+    width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+    font-size: 14px; margin-bottom: 12px; font-family: inherit;
+  }
+  .sheet .sheetBtns { display: flex; gap: 10px; }
+  .sheet h3 {
+    font-size: 13px; font-weight: 800; color: #db2777;
+    margin: 16px 0 6px; padding-top: 12px; border-top: 1px solid #f1f5f9;
+  }
+  .sheet h3:first-of-type { margin-top: 6px; border-top: none; padding-top: 0; }
+  .sheet ol, .sheet ul { margin: 0 0 10px 18px; font-size: 12px; color: #475569; line-height: 1.9; }
+  .helpLink {
+    border: none; background: none; color: #db2777; font-size: 14px; font-weight: 700;
+    text-decoration: underline; cursor: pointer; padding: 6px;
+  }
+</style>
+<link rel="stylesheet" href="dark.css">
+<script>if(localStorage.getItem('okan_theme')==='dark'){document.documentElement.classList.add('otonDark');var _tm=document.querySelector('meta[name="theme-color"]');if(_tm)_tm.content='#101c38';}</script>
+</head>
+<body>
+<header>
+  <a class="backLink" href="./">← ホーム</a>
+  <div class="titleWrap"><div class="t1">中受伴走アプリ</div><div class="t2">プリント消しゴム</div></div>
+  <div class="spacer"></div>
+</header>
+<main>
+  <div id="home">
+    <div style="font-size:56px">📄✏️</div>
+    <button class="bigBtn" id="camBtn">📷 プリントを撮影</button>
+    <button class="bigBtn sub" id="libBtn">🖼 写真から選ぶ</button>
+    <p class="tip">影が入らないよう、明るい場所で<br>プリントの真上から撮ってください。<br>鉛筆・シャーペン・赤や青のペンの<br>書き込みを消してまっさらに戻します。</p>
+    <div class="recoApp">
+      <p>📱 <b>おすすめ：「宿題スキャナー」アプリ</b>で撮ると、傾きや影を自動でまっすぐ補正できます。補正した画像を「🖼 写真から選ぶ」で読み込めばより綺麗に消せますし、<b>そのままプリント管理に保管して、ご家庭で解き直しに使う</b>のも便利です。</p>
+      <p style="font-size:11px;color:#92400e">💴 宿題スキャナーは別の会社のアプリです。ダウンロードは無料ですが、<b>アプリ内課金（有料の機能）があります</b>。料金はストアでご確認ください。</p>
+      <div class="recoLinks">
+        <a href="https://apps.apple.com/jp/app/id1615750260" target="_blank" rel="noopener"> iPhone（App Store）</a>
+        <a href="https://play.google.com/store/apps/details?id=com.homework.helper" target="_blank" rel="noopener">▶ Android（Google Play）</a>
+      </div>
+    </div>
+    <p class="devNote">🧪 自家製 消しゴムAI を試験搭載しました（端末内・無料・開発中）</p>
+    <p class="loveNote">💕 消え残りは、最後にひと手間（🧽けす）で仕上げてください</p>
+    <button class="helpLink" id="helpBtn">❓ 使い方を見る</button>
+  </div>
+
+  <div id="editor">
+    <div id="canvasWrap"><div id="canvasBox"><canvas id="outCanvas"></canvas><canvas id="ovCanvas"></canvas></div></div>
+    <div id="controls">
+      <div class="row" id="contrastRow" style="display:none">
+        <label>字のこさ</label>
+        <span class="rangeEnd">うすく</span>
+        <input type="range" id="contrast" min="0" max="100" value="80">
+        <span class="rangeEnd">くっきり</span>
+      </div>
+      <div class="chipRow">
+        <button class="chip mode on" data-mode="pan">✋移動</button>
+        <button class="chip mode" data-mode="erase">🧽けす</button>
+        <button class="chip" id="undoStroke" title="消しすぎたら一つ戻す">↶戻す</button>
+        <button class="chip mode" data-mode="protect">🔷多角形枠</button>
+        <button class="chip" id="brushSize">⚫中</button>
+        <button class="chip" id="resetManual">↺</button>
+        <span class="grow"></span>
+        <button class="chip" id="cropBtn" title="紙のフチ（床・机）を切り落とす">✂️切る</button>
+        <button class="chip" id="tiltL" title="左に少し回す">⟲.5°</button>
+        <button class="chip" id="tiltR" title="右に少し回す">.5°⟳</button>
+        <button class="chip" id="rotateBtn">⟳</button>
+        <button class="chip" id="zoomOut">➖</button>
+        <button class="chip" id="zoomIn">➕</button>
+        <button class="chip" id="helpBtn2">❓</button>
+      </div>
+      <div class="chipRow" id="protectRow" style="display:none">
+        <span style="font-size:11px;color:#64748b;font-weight:700">タップで点→</span>
+        <button class="chip" id="finalizeBtn" style="background:#0d9488;border-color:#0d9488;color:#fff">✓ 枠を確定</button>
+        <button class="chip" id="undoPointBtn">↶ 戻す</button>
+        <button class="chip" id="clearShapesBtn">🗑 枠を消す</button>
+      </div>
+      <div class="chipRow" id="cropRow" style="display:none">
+        <span style="font-size:11px;color:#64748b;font-weight:700">白丸を紙の角へ→</span>
+        <button class="chip" id="cropAuto" title="四隅を自動で当てなおす">🔄自動</button>
+        <span class="grow"></span>
+        <button class="chip" id="cropCancel">やめる</button>
+        <button class="chip" id="cropApply" style="background:#0d9488;border-color:#0d9488;color:#fff">✂️切り抜く</button>
+      </div>
+      <div class="aiRow">
+        <button id="aiBtn">✨ AIで消す（自家製AI）</button>
+      </div>
+      <div class="aiRow">
+        <button id="keepBtn" style="background:linear-gradient(135deg,#0d9488,#059669)">📚 プリント管理に保管</button>
+      </div>
+      <div class="btnRow">
+        <button class="btn" id="compareBtn">押すと元画像</button>
+        <button class="btn" id="newBtn">別の写真</button>
+        <button class="btn" id="saveBtn">保存・共有</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="loading"><div class="spinner"></div><p id="loadingMsg">処理中…</p></div>
+<div id="scan">
+  <img id="scanImg" alt="">
+  <div class="mesh"></div>
+  <div class="beam"></div>
+  <div class="frame"></div>
+  <div class="corner c1"></div><div class="corner c2"></div>
+  <div class="corner c3"></div><div class="corner c4"></div>
+  <p class="scanMsg" id="scanMsg">手書きをさがしています…<small>自家製AI・この端末の中で処理中</small></p>
+</div>
+<div id="toast"></div>
+
+<div class="modalOverlay" id="helpModal">
+  <div class="sheet">
+    <h2>❓ プリント消しゴムの使い方</h2>
+
+    <h3>📷 基本の流れ</h3>
+    <ol>
+      <li>「プリントを撮影」で解き終わったプリントを撮る（明るい場所で、影が入らないよう真上から）</li>
+      <li>「✨ AIで消す」を押す。字がうすくなったら「字のこさ」で調整</li>
+      <li>消え残りは「🧽けす」で指でこすって消す</li>
+      <li>「保存・共有」→ 写真に保存、または印刷してまっさらなプリントに！</li>
+    </ol>
+
+    <h3>🎚 ボタンの意味</h3>
+    <ul>
+      <li><b>✂️切る</b>：紙のまわりに写った<b>床や机を切り落とし</b>、プリントだけにします。床が写っていると自動で切り抜き画面になるので、<b>白丸を紙の四隅に合わせて「✂️切り抜く」</b>。紙だけにするとAIの消し残りもぐっと減ります。床が写っていなければ「やめる」でそのまま進めます</li>
+      <li><b>✋移動</b>：指で画面を動かすモード（消さずに見たいとき）</li>
+      <li><b>⟲.5° / .5°⟳</b>：少し傾いた写真をまっすぐに直す　<b>⟳</b>：90°回す</li>
+      <li><b>字のこさ</b>：AIで消したあと、印刷の字の濃さを調整</li>
+      <li><b>📚 プリント管理に保管</b>：仕上げたプリントをアプリに保管して、あとでまとめて印刷</li>
+    </ul>
+
+    <h3>👆 指で手直し</h3>
+    <ul>
+      <li><b>🧽けす</b>：消え残った字を指でこすって消す（黒ペンの字もこれで消せます）</li>
+      <li><b>↶戻す</b>：けすで消しすぎたとき、<b>直前のひと塗りを取り消します</b>（何回か戻せます）。元写真に戻すのではなく、消しゴムの操作だけを戻します</li>
+      <li><b>🔷多角形枠</b>：消したくない場所をタップで囲み「✓枠を確定」。<b>枠の中は消えません</b>（細かい所は🧽けすで手直し）。枠の中をドラッグで位置調整、2本指で大きさ調整、「↶戻す」で点や枠を取り消し</li>
+      <li><b>⚫小/中/大</b>：指の太さを変える　<b>↺</b>：手直しを全部やり直す</li>
+      <li><b>🤏 2本指</b>：つまむと拡大・縮小、2本指のまま動かすと移動（なめらかにズームします）</li>
+      <li><b>➕/➖</b>：ボタンでも拡大・縮小できます</li>
+      <li><b>押すと元画像</b>：押している間だけ撮った写真が見えます。見比べに便利</li>
+    </ul>
+
+    <h3>✨ AIで消す（自家製AI）</h3>
+    <p>自家製AIが写真から手書きを見つけて消します。<b>この端末の中だけ</b>で動くので、写真はどこにも送りません（無料・電波が無くても動きます）。初めて使うときだけ、モデル（約18MB）の読み込みに少し時間がかかります。</p>
+    <p>黒ペンなど自家製AIで消えにくい書き込みは、🧽けすで手直しするか、<b>「宿題スキャナー」アプリ</b>で消してから「🖼 写真から選ぶ」で読み込んでください（ダウンロードは無料ですが、アプリ内課金＝有料の機能があります。料金はストアでご確認ください）。</p>
+    <p class="warn">⚠️ 自家製AIはまだ開発中です。印刷が少し欠けたり、国語の本文に引いた線が薄く残ったりすることがあります。保存前に「押すと元画像」で必ず見比べてください。</p>
+
+    <div class="sheetBtns">
+      <button class="btn" id="helpClose" style="background:#db2777;color:#fff">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div class="modalOverlay" id="keepModal">
+  <div class="sheet">
+    <h2 style="color:#0d9488">📚 プリント管理に保管</h2>
+    <p>このプリント（消した後の状態）を、アプリの中に保管します。あとで「プリント管理」からまとめて印刷できます。</p>
+    <h3>学年</h3>
+    <select class="fInput" id="kpGrade" style="width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:15px">
+      <option value="">なし</option><option>小1</option><option>小2</option><option>小3</option>
+      <option>小4</option><option>小5</option><option>小6</option>
+    </select>
+    <h3>科目</h3>
+    <select class="fInput" id="kpSubject" style="width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:15px">
+      <option>算数</option><option>国語</option><option>理科</option><option>社会</option><option>その他</option>
+    </select>
+    <h3>授業の種類</h3>
+    <select class="fInput" id="kpType" style="width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:15px">
+      <option>マスター</option><option>最レ</option><option>季節講習</option>
+      <option>公開学力</option><option>模試</option><option>その他</option>
+    </select>
+    <div id="kpNoWrap">
+      <h3>No</h3>
+      <select class="fInput" id="kpNo" style="width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:15px">
+        <option value="">なし</option>
+      </select>
+    </div>
+    <div id="kpMonthWrap" style="display:none">
+      <h3>何月のもの？</h3>
+      <select class="fInput" id="kpMonth" style="width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:15px">
+        <option value="">なし</option>
+      </select>
+    </div>
+    <div class="sheetBtns" style="margin-top:14px">
+      <button class="btn" id="kpCancel" style="background:#e2e8f0;color:#475569">やめる</button>
+      <button class="btn" id="kpSave" style="background:#0d9488;color:#fff;flex:2">保管する</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" accept="image/*" capture="environment" id="camIn" hidden>
+<input type="file" accept="image/*" id="libIn" hidden>
+
+<script>
+'use strict';
+
+const MAX_SIDE = 2200;   // 処理する最大辺（メモリと速度のバランス）
+const BG_SCALE = 8;      // 背景推定用の縮小率
+const LOOSE_T = 215;     // 「紙以外」とみなすゆるいしきい値（もどすブラシ・枠検出用）
+
+const $ = id => document.getElementById(id);
+const outCanvas = $('outCanvas');
+const outCtx = outCanvas.getContext('2d');
+const wrap = $('canvasWrap');
+
+let W = 0, H = 0;
+let srcData = null;      // 元画像のRGBA（色付き印刷の色を残すため保持）
+let normGray = null;     // 照明ムラ補正済みグレー (Uint8ClampedArray)
+let colorMask = null;    // 色ペン（彩度の高い画素）のマスク (Uint8Array)
+let looseMask = null;    // 紙以外の画素（もどすブラシの復元対象）
+let lineMask = null;     // 長い直線（枠・表・罫線）の画素
+let manual = null;       // 手直しレイヤー 0=なし 1=強制消去 2=強制復元
+let origCanvas = null;   // 元画像（比較表示用）
+let restoreCanvas = null;// もどすブラシの絵の具（ゆるく残した状態の描画）
+let outData = null;      // 出力用ImageData
+let editBase = null;     // 手直しの基準（読み込み時＝元写真／AI後＝AIの結果）。「リセット」で戻す先
+
+// 手直しモード
+let mode = 'pan';                    // pan | erase | restore
+const SIZES = [['⚫小', 0.006], ['⚫中', 0.012], ['⚫大', 0.024]];
+let sizeIdx = 1;
+let zoom = 1;                        // 連続ズーム（1〜4倍）
+let fitW = 0;                        // 等倍時の表示幅
+
+// ---------- UI ----------
+$('camBtn').onclick = () => $('camIn').click();
+$('libBtn').onclick = () => $('libIn').click();
+$('camIn').onchange = e => { if (e.target.files[0]) openImage(e.target.files[0]); e.target.value = ''; };
+$('libIn').onchange = e => { if (e.target.files[0]) openImage(e.target.files[0]); e.target.value = ''; };
+
+
+// モード切替（うごかす／けす／枠）
+document.querySelectorAll('.chip.mode').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.chip.mode').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    mode = btn.dataset.mode;
+    $('protectRow').style.display = mode === 'protect' ? '' : 'none';
+    if (mode === 'erase') toast('指でこすると消えます（2本指で拡大・移動）');
+    if (mode === 'protect') toast('タップで点を打ち「✓枠を確定」。枠の中は消えません。中をドラッグで移動、2本指で拡大縮小');
+  };
+});
+
+$('brushSize').onclick = function () {
+  sizeIdx = (sizeIdx + 1) % SIZES.length;
+  this.textContent = SIZES[sizeIdx][0];
+};
+
+$('resetManual').onclick = () => {
+  resetManualLayer();
+  if (editBase) renderComposite();
+  clearUndo(); resetManualLayer();
+  toast('手直しをリセットしました');
+};
+$('undoStroke').onclick = undoStroke;
+
+// 字のこさスライダー：ドラッグ中も軽く追従（重い時は間引く）
+let toneQueued = false;
+$('contrast').addEventListener('input', () => {
+  if (toneQueued) return;
+  toneQueued = true;
+  requestAnimationFrame(() => { toneQueued = false; applyTone(); });
+});
+
+function applyZoom() {
+  if (!fitW) fitW = wrap.clientWidth - 16;
+  if (zoom <= 1.02) {
+    zoom = 1;
+    outCanvas.style.maxWidth = '100%';
+    outCanvas.style.width = '';
+    wrap.classList.remove('zoomed');
+  } else {
+    outCanvas.style.maxWidth = 'none';
+    outCanvas.style.width = Math.round(fitW * zoom) + 'px';
+    wrap.classList.add('zoomed');
+  }
+}
+$('zoomIn').onclick = () => { zoom = Math.min(8, zoom * 1.25); applyZoom(); };
+$('zoomOut').onclick = () => { zoom = Math.max(1, zoom / 1.25); applyZoom(); };
+
+// 微回転：見えている結果と元写真を同じだけ回す（水平を手で合わせる用）
+function tilt(deg) {
+  if (!origCanvas) return;
+  const rad = deg * Math.PI / 180, ca = Math.abs(Math.cos(rad)), sa = Math.abs(Math.sin(rad));
+  const rot = (src) => {
+    const nW = Math.round(src.width * ca + src.height * sa);
+    const nH = Math.round(src.width * sa + src.height * ca);
+    const rc = document.createElement('canvas'); rc.width = nW; rc.height = nH;
+    const rx = rc.getContext('2d');
+    rx.fillStyle = '#ffffff'; rx.fillRect(0, 0, nW, nH);
+    rx.translate(nW / 2, nH / 2); rx.rotate(rad); rx.translate(-src.width / 2, -src.height / 2);
+    rx.drawImage(src, 0, 0);
+    return rc;
+  };
+  const rout = rot(outCanvas);
+  origCanvas = rot(origCanvas);
+  W = origCanvas.width; H = origCanvas.height;
+  outCanvas.width = W; outCanvas.height = H;
+  ovCanvas.width = W; ovCanvas.height = H;
+  outCtx.drawImage(rout, 0, 0);
+  outData = outCtx.getImageData(0, 0, W, H);
+  editBase = outCtx.getImageData(0, 0, W, H);
+  aiTone = null; $('contrastRow').style.display = 'none';   // トーンは寸法が変わるので無効化
+  shapes = []; curPoly = []; activePoly = null; protectMask = null; drawOverlay();
+  clearUndo(); resetManualLayer();
+  applyZoom();
+}
+$('tiltL').onclick = () => tilt(-0.5);
+$('tiltR').onclick = () => tilt(0.5);
+
+// 押している間だけ元画像を表示
+const cmpBtn = $('compareBtn');
+function showOrig(on) {
+  cmpBtn.classList.toggle('holding', on);
+  if (!origCanvas) return;
+  if (on) outCtx.drawImage(origCanvas, 0, 0);
+  else if (outData) outCtx.putImageData(outData, 0, 0);
+}
+cmpBtn.addEventListener('pointerdown', e => { e.preventDefault(); showOrig(true); });
+cmpBtn.addEventListener('pointerup', () => showOrig(false));
+cmpBtn.addEventListener('pointerleave', () => showOrig(false));
+cmpBtn.addEventListener('contextmenu', e => e.preventDefault());
+
+$('newBtn').onclick = () => {
+  $('editor').style.display = 'none';
+  $('home').style.display = 'flex';
+  srcData = null; normGray = null; colorMask = null; looseMask = null;
+  lineMask = null; manual = null; origCanvas = null; restoreCanvas = null; outData = null; editBase = null;
+  aiTone = null; $('contrastRow').style.display = 'none';
+  cropMode = false; cropPts = null; cropDrag = null; $('cropRow').style.display = 'none';
+  clearUndo(); resetManualLayer();
+};
+
+$('saveBtn').onclick = saveImage;
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function loading(on, msg) {
+  $('loading').style.display = on ? 'flex' : 'none';
+  $('loadingMsg').textContent = msg || '処理中…';
+}
+
+// ---------- AI消しゴム（自家製AI・端末内で完結） ----------
+$('aiBtn').onclick = () => {
+  if (!origCanvas) return;
+  if (cropMode) { toast('先に「✂️切り抜く」か「やめる」を押してください'); return; }
+  aiErase();
+};
+
+// ---------- 使い方ガイド ----------
+$('helpBtn').onclick = () => $('helpModal').classList.add('open');
+$('helpBtn2').onclick = () => $('helpModal').classList.add('open');
+$('helpClose').onclick = () => $('helpModal').classList.remove('open');
+$('helpModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+});
+
+async function aiErase() {
+  try {
+    const img64 = await runOndevice();
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('画像読込失敗')); img.src = 'data:image/png;base64,' + img64; });
+    outCtx.fillStyle = '#ffffff'; outCtx.fillRect(0, 0, W, H);
+    outCtx.drawImage(img, 0, 0, W, H);
+    outData = outCtx.getImageData(0, 0, W, H);
+    editBase = outCtx.getImageData(0, 0, W, H);   // 以後の手直しリセットはこのAI結果に戻す
+    clearUndo(); resetManualLayer();
+    $('contrastRow').style.display = aiTone ? 'flex' : 'none';   // 字のこさスライダーを出す
+    toast('自家製AIで消しました。「字のこさ」で濃さを調整できます');
+  } catch (e) {
+    console.error(e);
+    toast(e.userMsg || '自家製AIの処理に失敗しました');
+  } finally { showScan(false); loading(false); }
+}
+
+// ---------- 自家製 消しゴムAI（端末内・onnxruntime-web） ----------
+// モデルは「印刷インクの確率」を粗く出すだけ。細部は元写真から取る（ハイブリッド）。
+const ONDEVICE_MODEL = 'eraser_model_v11.onnx';   // 差し替え時はファイル名のバージョンを上げる
+const MODEL_LONG = 960;     // モデルに見せる長辺（大きすぎると携帯で重い・落ちる）
+const PROC_LONG = 1400;     // 二値化・合成をする解像度（メモリ峰を抑える）
+const INK_THR = 205;        // 照明補正後これより暗い画素をインクとみなす（細い印刷も拾う）
+// モデルは「手書き」を強く（確率≈0）と言う一方、細い印刷は自信なく低めに出す。
+// 0.35だと自信なさげな印刷まで消えて字が掠れる。0.08にして「モデルが手書きと
+// 断定した所だけ消す」＝印刷は写真から残す（掠れ解消・2026-07-23切り分けで判明）
+const KEEP_THR = 0.08;
+let ortSession = null;
+
+async function loadOrt() {
+  if (ortSession) return ortSession;
+  if (typeof ort === 'undefined') {
+    await new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'ort.wasm.min.js';
+      s.onload = res; s.onerror = () => rej(new Error('ランタイム読み込み失敗'));
+      document.head.appendChild(s);
+    });
+  }
+  ort.env.wasm.numThreads = 1;          // GitHub PagesはCOOP/COEP無し→シングルスレッド
+  ort.env.wasm.simd = true;
+  ort.env.wasm.wasmPaths = './';        // wasmはこのフォルダに同梱
+  ortSession = await ort.InferenceSession.create(ONDEVICE_MODEL, { executionProviders: ['wasm'] });
+  return ortSession;
+}
+
+// 分離可能な最大値フィルタ（dilate相当）
+function maxFilter(gray, w, h, r) {
+  const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      let m = 0; const x0 = Math.max(0, x - r), x1 = Math.min(w - 1, x + r);
+      for (let i = x0; i <= x1; i++) { const v = gray[row + i]; if (v > m) m = v; }
+      tmp[row + x] = m;
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) {
+      let m = 0; const y0 = Math.max(0, y - r), y1 = Math.min(h - 1, y + r);
+      for (let j = y0; j <= y1; j++) { const v = tmp[j * w + x]; if (v > m) m = v; }
+      out[y * w + x] = m;
+    }
+  }
+  return out;
+}
+// 分離可能なボックスぼかし（自家製AI用・既存 boxBlur と名前を分ける）
+function odBoxBlur(src, w, h, r) {
+  const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const row = y * w; let sum = 0;
+    for (let x = -r; x <= r; x++) sum += src[row + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = sum / (2 * r + 1);
+      const add = src[row + Math.min(w - 1, x + r + 1)];
+      const sub = src[row + Math.max(0, x - r)];
+      sum += add - sub;
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let y = -r; y <= r; y++) sum += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = sum / (2 * r + 1);
+      const add = tmp[Math.min(h - 1, y + r + 1) * w + x];
+      const sub = tmp[Math.max(0, y - r) * w + x];
+      sum += add - sub;
+    }
+  }
+  return out;
+}
+
+// 照明ムラを消してインク画素と補正済みグレーを返す（Python版 photo_ink と同じ考え方）
+function photoInk(gray, w, h) {
+  const k = Math.max(9, ((Math.min(w, h) / 90) | 0) | 1);
+  const r = (k / 2) | 0;
+  const dil = maxFilter(gray, w, h, r);
+  const bg = odBoxBlur(dil, w, h, k);
+  const ink = new Uint8Array(w * h), norm = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    const n = Math.min(255, gray[i] / Math.max(bg[i], 30) * 245);
+    norm[i] = n;
+    ink[i] = n < INK_THR ? 1 : 0;
+  }
+  return { ink, norm };
+}
+
+function canvasToGray(cv) {
+  const g = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  const out = new Float32Array(cv.width * cv.height);
+  for (let i = 0, j = 0; i < g.length; i += 4, j++)
+    out[j] = 0.299 * g[i] + 0.587 * g[i + 1] + 0.114 * g[i + 2];
+  return out;
+}
+
+// スキャン演出の表示・非表示
+function showScan(on, msg) {
+  const el = $('scan');
+  if (on) {
+    try { $('scanImg').src = origCanvas.toDataURL('image/jpeg', 0.7); } catch (e) {}
+    if (msg) $('scanMsg').firstChild.nodeValue = msg;
+    el.classList.add('on');
+  } else {
+    el.classList.remove('on');
+    $('scanImg').removeAttribute('src');   // メモリを抱えないよう解放
+  }
+}
+
+// 傾き補正：字や枠の並びから紙の傾きを測り、水平になるよう回した写真を返す。
+// 紙が画面いっぱいでも効く（四隅は不要）。角度探索は粗→細の2段階で軽く。
+function deskewCanvas(srcCanvas) {
+  // 縮小したグレーでインクを拾う
+  const SW = 700;
+  const sc = Math.min(1, SW / Math.max(srcCanvas.width, srcCanvas.height));
+  const w = Math.max(16, Math.round(srcCanvas.width * sc));
+  const h = Math.max(16, Math.round(srcCanvas.height * sc));
+  const tc = document.createElement('canvas'); tc.width = w; tc.height = h;
+  const tx = tc.getContext('2d'); tx.drawImage(srcCanvas, 0, 0, w, h);
+  const d = tx.getImageData(0, 0, w, h).data;
+  const gray = new Float32Array(w * h);
+  for (let i = 0, j = 0; j < w * h; i += 4, j++) gray[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  // 枠・罫線・文字の「辺の向き」から傾きを測る（勾配ヒストグラム）。
+  // 水平線の勾配は縦向き、垂直線の勾配は横向き。90°でたためば、どちらも
+  // 紙の傾きぶんだけズレる。長い辺ほど票が多いので、傾き角にピークが立つ。
+  const BINS = 720;                       // -45〜45度を0.125度刻み
+  const hist = new Float32Array(BINS);
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      // Sobel
+      const gx = (gray[i - w + 1] + 2 * gray[i + 1] + gray[i + w + 1]) - (gray[i - w - 1] + 2 * gray[i - 1] + gray[i + w - 1]);
+      const gy = (gray[i + w - 1] + 2 * gray[i + w] + gray[i + w + 1]) - (gray[i - w - 1] + 2 * gray[i - w] + gray[i - w + 1]);
+      const mag = Math.abs(gx) + Math.abs(gy);
+      if (mag < 60) continue;             // 弱い勾配は無視
+      let a = Math.atan2(gy, gx) * 180 / Math.PI;   // 勾配の向き
+      a = ((a % 90) + 90) % 90;           // 0〜90に畳む
+      if (a > 45) a -= 90;                // -45〜45へ
+      const b = Math.min(BINS - 1, Math.max(0, ((a + 45) / 90 * BINS) | 0));
+      hist[b] += mag;
+    }
+  }
+  // ヒストグラムを少しならして、±6度以内の最大票の角度を選ぶ
+  let bestB = -1, bestV = -1;
+  const lo = ((-6 + 45) / 90 * BINS) | 0, hi = ((6 + 45) / 90 * BINS) | 0;
+  for (let b = lo; b <= hi; b++) {
+    const v = (hist[b - 1] || 0) + hist[b] + (hist[b + 1] || 0);
+    if (v > bestV) { bestV = v; bestB = b; }
+  }
+  const fineA = bestB / BINS * 90 - 45;
+
+  if (Math.abs(fineA) < 0.4) return { canvas: srcCanvas, angle: 0 };   // ほぼ水平なら触らない
+
+  // 原寸を回す（余白は白）。回転で少し大きくなった分も収める
+  const rad = fineA * Math.PI / 180, ca = Math.abs(Math.cos(rad)), sa = Math.abs(Math.sin(rad));
+  const SWi = srcCanvas.width, SHi = srcCanvas.height;
+  const nW = Math.round(SWi * ca + SHi * sa), nH = Math.round(SWi * sa + SHi * ca);
+  const rc = document.createElement('canvas'); rc.width = nW; rc.height = nH;
+  const rx = rc.getContext('2d');
+  rx.fillStyle = '#ffffff'; rx.fillRect(0, 0, nW, nH);
+  rx.translate(nW / 2, nH / 2); rx.rotate(rad); rx.translate(-SWi / 2, -SHi / 2);
+  rx.drawImage(srcCanvas, 0, 0);
+  return { canvas: rc, angle: fineA };
+}
+
+// 縁沿いの余計な塊（リング金具・影・紙の縁）を残す画素から落とす。
+// 印刷の文字は内側の小さな塊、金具・縁は外周に接する大きな塊なので分けられる。
+function dropEdgeJunk(keep, W, H) {
+  const band = Math.max(6, Math.round(Math.min(W, H) * 0.06));   // 外周帯の幅
+  const inBand = (x, y) => x < band || y < band || x >= W - band || y >= H - band;
+  const lab = new Int32Array(W * H).fill(0);
+  const stack = new Int32Array(W * H);
+  let cur = 0;
+  for (let s = 0; s < W * H; s++) {
+    if (!keep[s] || lab[s]) continue;
+    cur++;
+    let sp = 0; stack[sp++] = s; lab[s] = cur;
+    let area = 0, edge = 0, minx = W, miny = H, maxx = 0, maxy = 0;
+    const comp = [];
+    while (sp) {
+      const p = stack[--sp]; comp.push(p);
+      const x = p % W, y = (p / W) | 0;
+      area++; if (inBand(x, y)) edge++;
+      if (x < minx) minx = x; if (x > maxx) maxx = x;
+      if (y < miny) miny = y; if (y > maxy) maxy = y;
+      // 4近傍
+      if (x > 0 && keep[p - 1] && !lab[p - 1]) { lab[p - 1] = cur; stack[sp++] = p - 1; }
+      if (x < W - 1 && keep[p + 1] && !lab[p + 1]) { lab[p + 1] = cur; stack[sp++] = p + 1; }
+      if (y > 0 && keep[p - W] && !lab[p - W]) { lab[p - W] = cur; stack[sp++] = p - W; }
+      if (y < H - 1 && keep[p + W] && !lab[p + W]) { lab[p + W] = cur; stack[sp++] = p + W; }
+    }
+    if (area < 300) continue;                       // 小さい塊＝文字なので触らない
+    const bw = maxx - minx + 1, bh = maxy - miny + 1;
+    const touch = edge / area;                      // 塊のうち外周帯にある割合
+    const spanning = bw > W * 0.5 || bh > H * 0.5;   // 画面幅の半分以上に伸びる帯
+    if ((touch > 0.25 && area > 800) || (spanning && touch > 0.1)) {
+      for (const p of comp) keep[p] = 0;            // 縁のゴミとして消す
+    }
+  }
+}
+
+async function runOndevice() {
+  showScan(true, 'AIを準備しています…');
+  const sess = await loadOrt();
+
+  // 傾き補正：字や枠の並びから紙の傾きを直してからAIにかける
+  showScan(true, 'かたむきを直しています…');
+  await new Promise(r => setTimeout(r, 20));
+  const dk = deskewCanvas(origCanvas);
+  if (dk.angle !== 0) {
+    origCanvas = dk.canvas;
+    W = origCanvas.width; H = origCanvas.height;
+    outCanvas.width = W; outCanvas.height = H;
+    ovCanvas.width = W; ovCanvas.height = H;
+    // 枠は座標が変わるのでクリア
+    shapes = []; curPoly = []; activePoly = null; protectMask = null; drawOverlay();
+  }
+  showScan(true, '手書きをさがしています…');
+
+  // 処理解像度に origCanvas を縮小
+  const sc = Math.min(1, PROC_LONG / Math.max(W, H));
+  const pw = Math.round(W * sc), ph = Math.round(H * sc);
+  const proc = document.createElement('canvas'); proc.width = pw; proc.height = ph;
+  proc.getContext('2d').drawImage(origCanvas, 0, 0, pw, ph);
+
+  // モデルに見せる小さめの入力（長辺 MODEL_LONG・8の倍数）
+  const ms = Math.min(1, MODEL_LONG / Math.max(pw, ph));
+  const mw = Math.max(8, (Math.round(pw * ms) >> 3) << 3);
+  const mh = Math.max(8, (Math.round(ph * ms) >> 3) << 3);
+  const mc = document.createElement('canvas'); mc.width = mw; mc.height = mh;
+  mc.getContext('2d').drawImage(origCanvas, 0, 0, mw, mh);
+  const md = mc.getContext('2d').getImageData(0, 0, mw, mh).data;
+  const input = new Float32Array(3 * mw * mh);
+  const plane = mw * mh;
+  for (let i = 0, j = 0; j < plane; i += 4, j++) {
+    input[j] = md[i] / 255; input[plane + j] = md[i + 1] / 255; input[2 * plane + j] = md[i + 2] / 255;
+  }
+  showScan(true, '手書きを消しています…');
+  await new Promise(r => setTimeout(r, 30));   // 演出を描画させてから重い推論へ
+  const out = await sess.run({ image: new ort.Tensor('float32', input, [1, 3, mh, mw]) });
+  const prob = (out.ink || out[Object.keys(out)[0]]).data;   // mh×mw の印刷確率
+
+  // 確率マップを処理解像度へ最近傍で拡大
+  const bigProb = new Float32Array(pw * ph);
+  for (let y = 0; y < ph; y++) {
+    const sy = Math.min(mh - 1, (y * mh / ph) | 0);
+    for (let x = 0; x < pw; x++) {
+      const sx = Math.min(mw - 1, (x * mw / pw) | 0);
+      bigProb[y * pw + x] = prob[sy * mw + sx];
+    }
+  }
+
+  // 元写真から細部を取る：印刷確率が高い黒画素だけ残す
+  const gray = canvasToGray(proc);
+  const { ink, norm } = photoInk(gray, pw, ph);
+  // 「字のこさ」を後から効かせられるよう、残す画素と補正前グレーを保持しておく
+  const keep = new Uint8Array(pw * ph);
+  const rawNorm = new Uint8ClampedArray(pw * ph);
+  for (let i = 0; i < pw * ph; i++) {
+    keep[i] = (ink[i] && bigProb[i] > KEEP_THR) ? 1 : 0;
+    rawNorm[i] = norm[i];
+  }
+  dropEdgeJunk(keep, pw, ph);   // 縁のリング金具・影・紙の縁の帯を落とす（印刷には掛からない）
+  aiTone = { w: pw, h: ph, keep, norm: rawNorm };
+  const rc = toneCanvas();
+  return rc.toDataURL('image/png').split(',')[1];   // 既存フローに合わせて base64 PNG を返す
+}
+
+// 「字のこさ」スライダー。残す画素はすべて印刷インクなので、必ず濃く見せる。
+// 白(255)へは絶対に飛ばさない（飛ばすと薄い印刷ごと消えて真っ白になる）。
+let aiTone = null;
+function toneCurve(v, s) {
+  // s 0..100 こさ（大きいほど濃く・くっきり）。vは補正前グレー（小さいほど濃い）。
+  // 「太らせず濃くする」方針：字を黒寄せしてくっきり見せる。太らせると小さい字が潰れるため。
+  const bp = 35 + s * 1.05;                  // 黒点：これ以下は真っ黒。s=80→119
+  const wp = 210;                            // 参照白点（紙に近い薄インク）
+  let n = (v - bp) / (wp - bp);
+  n = n < 0 ? 0 : n > 1 ? 1 : n;
+  const cap = 150 - s * 1.25;                // 最も薄い残し画素でもこの濃さ以下。s=80→50（濃いめ）
+  if (s >= 96) return n < 0.5 ? 0 : cap;     // ソリッド：中間なし（でも白にはしない）
+  return n * cap;
+}
+function toneCanvas() {
+  const { w, h, keep, norm } = aiTone;
+  const s = +(($('contrast') || {}).value || 80);
+  const res = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    const v = keep[i] ? toneCurve(norm[i], s) : 255;   // 残す画素＝濃さ変換、他＝白
+    res[i * 4] = res[i * 4 + 1] = res[i * 4 + 2] = v; res[i * 4 + 3] = 255;
+  }
+  const rc = document.createElement('canvas'); rc.width = w; rc.height = h;
+  rc.getContext('2d').putImageData(new ImageData(res, w, h), 0, 0);
+  return rc;
+}
+// スライダーを動かしたら、モデル再実行なしで濃さだけ塗り直す
+function applyTone() {
+  if (!aiTone || !origCanvas) return;
+  const rc = toneCanvas();
+  outCtx.fillStyle = '#ffffff'; outCtx.fillRect(0, 0, W, H);
+  outCtx.drawImage(rc, 0, 0, W, H);
+  editBase = outCtx.getImageData(0, 0, W, H);   // 土台だけを更新（手直しは含めない）
+  renderComposite();                            // 手直しレイヤーを上に戻す＝消した所は消えたまま
+}
+
+// ---------- 手直しブラシ ----------
+let drawing = false, lastPt = null;
+let strokeBackup = null;   // 2本指ピンチでストロークを取り消すためのバックアップ
+
+// 手直しレイヤー：指で消した／戻した分だけを別キャンバスに記録しておく。
+// これが無いと「字のこさ」を動かしたとき土台を塗り直して手直しが消えてしまう。
+// 画面 ＝ editBase（AI結果＝土台）＋ manualCanvas（手直し）で常に composite する。
+let manualCanvas = null, manualCtx = null;
+function ensureManualLayer() {   // 用意するだけ（中身は消さない）
+  if (!manualCanvas) { manualCanvas = document.createElement('canvas'); manualCtx = manualCanvas.getContext('2d'); }
+  if (manualCanvas.width !== W || manualCanvas.height !== H) { manualCanvas.width = W; manualCanvas.height = H; }
+}
+function resetManualLayer() { ensureManualLayer(); manualCtx.clearRect(0, 0, W, H); }   // 手直しを白紙に
+function renderComposite() {
+  if (!editBase) return;
+  outCtx.putImageData(editBase, 0, 0);
+  if (manualCanvas) outCtx.drawImage(manualCanvas, 0, 0);
+  outData = outCtx.getImageData(0, 0, W, H);
+}
+
+// けす（手直し）のやり直し用スタック。1操作ごとに手直しレイヤーの直前を積む。
+let undoStack = [];
+const UNDO_MAX = 6;        // 端末メモリのため段数を限定
+function pushUndo(img) { undoStack.push(img); if (undoStack.length > UNDO_MAX) undoStack.shift(); }
+function clearUndo() { undoStack = []; }
+function undoStroke() {
+  if (!undoStack.length) { toast('戻せる操作がありません'); return; }
+  ensureManualLayer();
+  manualCtx.putImageData(undoStack.pop(), 0, 0);
+  renderComposite();
+  toast('一つ戻しました');
+}
+
+function canvasPoint(e) { return clientToCanvas(e.clientX, e.clientY); }
+function clientToCanvas(cx, cy) {
+  const r = outCanvas.getBoundingClientRect();
+  return { x: (cx - r.left) * (outCanvas.width / r.width), y: (cy - r.top) * (outCanvas.height / r.height) };
+}
+
+function stamp(x, y) {
+  const r = Math.max(6, Math.round(outCanvas.width * SIZES[sizeIdx][1]));
+  // 画面と手直しレイヤーの両方に同じ塗りをする。レイヤーに残しておくことで、
+  // 「字のこさ」で土台を塗り直しても手直しが消えない。
+  const paint = (ctx) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.clip();
+    if (mode === 'erase') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    } else {
+      ctx.drawImage(origCanvas, 0, 0);   // 元写真から戻す
+    }
+    ctx.restore();
+
+    // 保護枠：塗った直後に、枠の内側だけ元写真へ戻して守る
+    const polys = protectPolys();
+    if (polys.length) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+      ctx.beginPath();
+      for (const pts of polys) {
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (const p of pts.slice(1)) ctx.lineTo(p.x, p.y);
+        ctx.closePath();
+      }
+      ctx.clip();
+      ctx.drawImage(origCanvas, 0, 0);
+      ctx.restore();
+    }
+  };
+  paint(outCtx);
+  if (manualCtx) paint(manualCtx);
+}
+
+function stampLine(a, b) {
+  const dist = Math.hypot(b.x - a.x, b.y - a.y);
+  const step = Math.max(4, outCanvas.width * SIZES[sizeIdx][1] * 0.5);
+  const n = Math.max(1, Math.ceil(dist / step));
+  for (let i = 1; i <= n; i++) stamp(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n);
+}
+
+outCanvas.addEventListener('pointerdown', e => {
+  if (cropMode) {
+    if (!origCanvas || !cropPts) return;
+    e.preventDefault(); outCanvas.setPointerCapture(e.pointerId);
+    const p = canvasPoint(e); let best = 0, bd = Infinity;
+    for (let i = 0; i < 4; i++) { const dd = Math.hypot(cropPts[i].x - p.x, cropPts[i].y - p.y); if (dd < bd) { bd = dd; best = i; } }
+    cropDrag = bd < Math.max(60, W * 0.15) ? best : null;   // 近い白丸をつかむ
+    return;
+  }
+  if (mode === 'pan' || !origCanvas) return;
+  if (touches.size >= 2) return;   // ピンチ中は描かない
+  e.preventDefault();
+  if (mode === 'protect') {
+    outCanvas.setPointerCapture(e.pointerId);
+    protectDown(canvasPoint(e));
+    return;
+  }
+  outCanvas.setPointerCapture(e.pointerId);
+  drawing = true;
+  ensureManualLayer();
+  strokeBackup = manualCtx.getImageData(0, 0, W, H);   // 手直しレイヤーの直前状態（取り消し・戻す用）
+  lastPt = canvasPoint(e);
+  stamp(lastPt.x, lastPt.y);
+});
+outCanvas.addEventListener('pointermove', e => {
+  if (cropMode) {
+    if (cropDrag == null) return;
+    e.preventDefault(); const p = canvasPoint(e);
+    cropPts[cropDrag] = { x: Math.max(0, Math.min(W, p.x)), y: Math.max(0, Math.min(H, p.y)) };
+    drawCropOverlay();
+    return;
+  }
+  if (mode === 'protect') {
+    if (shapeDrag) { e.preventDefault(); protectMove(canvasPoint(e)); return; }
+    if (tapCandidate) { const p = canvasPoint(e); if (Math.hypot(p.x - tapCandidate.x, p.y - tapCandidate.y) > Math.max(8, W * 0.02)) tapCandidate = null; }
+    return;
+  }
+  if (!drawing) return;
+  e.preventDefault();
+  const p = canvasPoint(e);
+  stampLine(lastPt, p);
+  lastPt = p;
+});
+function endStroke() {
+  if (cropMode) { cropDrag = null; return; }
+  if (mode === 'protect') {
+    if (shapeDrag) { shapeDrag = null; rebuildProtect(); }
+    else if (tapCandidate) { curPoly.push({ x: tapCandidate.x, y: tapCandidate.y }); rebuildProtect(); drawOverlay(); }
+    tapCandidate = null;
+    return;
+  }
+  if (!drawing) return;
+  drawing = false;
+  lastPt = null;
+  if (strokeBackup) pushUndo(strokeBackup);   // このひと塗りの直前を「戻す」用に保存
+  strokeBackup = null;
+  outData = outCtx.getImageData(0, 0, W, H); // 比較・保存用に同期
+}
+
+// ---------- 多角形枠（🔷保護枠：中を消えないように守る） ----------
+const ovCanvas = $('ovCanvas');
+const ovCtx = ovCanvas.getContext('2d');
+let shapes = [];        // 確定した保護枠 [{kind:'poly', pts:[{x,y}...]}]
+let curPoly = [];       // 作りかけの多角形 [{x,y}...]
+let shapeDrag = null;   // {poly, ox, oy}（枠を中からつかんで移動）
+let frameResize = null; // 2本指で枠を拡大縮小
+let activePoly = null;
+let protectMask = null; // Uint8Array W*H（1＝保護）
+let tapCandidate = null; // タップを離したら頂点を追加（ピンチ開始時は取り消す）
+
+function polyCentroid(pts) { let x = 0, y = 0; for (const p of pts) { x += p.x; y += p.y; } return { x: x / pts.length, y: y / pts.length }; }
+function pointInPoly(pt, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+    if (((yi > pt.y) !== (yj > pt.y)) && (pt.x < (xj - xi) * (pt.y - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function polyAt(p) { for (let k = shapes.length - 1; k >= 0; k--) { if (shapes[k].pts.length >= 3 && pointInPoly(p, shapes[k].pts)) return shapes[k]; } return null; }
+
+// 保護対象の多角形一覧＝確定済み(shapes)＋作りかけ(curPoly、3点以上あれば確定前でも守る)
+function protectPolys() {
+  const arr = shapes.map(s => s.pts).filter(p => p && p.length >= 3);
+  if (curPoly.length >= 3) arr.push(curPoly);
+  return arr;
+}
+function rebuildProtect() {
+  const polys = protectPolys();
+  if (!W || !polys.length) { protectMask = null; return; }
+  const mc = document.createElement('canvas'); mc.width = W; mc.height = H;
+  const mx = mc.getContext('2d');
+  mx.fillStyle = '#fff';
+  for (const pts of polys) {
+    mx.beginPath(); mx.moveTo(pts[0].x, pts[0].y);
+    for (const p of pts.slice(1)) mx.lineTo(p.x, p.y);
+    mx.closePath(); mx.fill();
+  }
+  const md = mx.getImageData(0, 0, W, H).data;
+  const m = new Uint8Array(W * H); let any = false;
+  for (let i = 0; i < W * H; i++) if (md[i * 4] > 20) { m[i] = 1; any = true; }
+  protectMask = any ? m : null;
+}
+
+function drawOverlay() {
+  ovCtx.clearRect(0, 0, ovCanvas.width, ovCanvas.height);
+  ovCtx.lineWidth = Math.max(3, W * 0.004);
+  const dot = Math.max(6, W * 0.008);
+  const drawPoly = (pts, closed, col, fillCol) => {
+    if (!pts.length) return;
+    ovCtx.strokeStyle = col; ovCtx.fillStyle = fillCol;
+    ovCtx.beginPath(); ovCtx.moveTo(pts[0].x, pts[0].y);
+    for (const p of pts.slice(1)) ovCtx.lineTo(p.x, p.y);
+    if (closed && pts.length >= 3) { ovCtx.closePath(); ovCtx.fill(); }
+    ovCtx.stroke();
+    ovCtx.fillStyle = col;
+    for (const p of pts) { ovCtx.beginPath(); ovCtx.arc(p.x, p.y, dot, 0, Math.PI * 2); ovCtx.fill(); }
+  };
+  for (const s of shapes) drawPoly(s.pts, true, '#0d9488', 'rgba(13,148,136,0.16)');
+  if (curPoly.length) drawPoly(curPoly, true, '#db2777', 'rgba(219,39,99,0.14)');
+}
+
+function protectDown(p) {
+  const hit = polyAt(p);
+  if (hit) { shapeDrag = { poly: hit, ox: p.x, oy: p.y }; activePoly = hit; tapCandidate = null; return; }
+  tapCandidate = { x: p.x, y: p.y };   // 指を離したら（タップなら）頂点を追加。ピンチ開始時は取り消す
+}
+function protectMove(p) {
+  if (!shapeDrag) return;
+  const dx = p.x - shapeDrag.ox, dy = p.y - shapeDrag.oy;
+  for (const q of shapeDrag.poly.pts) { q.x += dx; q.y += dy; }
+  shapeDrag.ox = p.x; shapeDrag.oy = p.y;
+  drawOverlay();
+}
+
+$('finalizeBtn').onclick = () => {
+  if (!origCanvas) return;
+  if (curPoly.length < 3) { toast('点を3つ以上打ってから確定してください'); return; }
+  shapes.push({ kind: 'poly', pts: curPoly.slice() });
+  activePoly = shapes[shapes.length - 1];
+  curPoly = [];
+  rebuildProtect(); drawOverlay();
+  toast('枠を確定しました。中をドラッグで移動／2本指で拡大縮小できます');
+};
+$('undoPointBtn').onclick = () => {
+  if (curPoly.length) curPoly.pop();
+  else if (shapes.length) { shapes.pop(); activePoly = shapes[shapes.length - 1] || null; }
+  rebuildProtect(); drawOverlay();
+};
+$('clearShapesBtn').onclick = () => {
+  shapes = []; curPoly = []; activePoly = null; shapeDrag = null;
+  rebuildProtect(); drawOverlay();
+  toast('枠を消しました');
+};
+
+// ---------- 回転（90°ずつ） ----------
+$('rotateBtn').onclick = async () => {
+  if (!origCanvas) return;
+  loading(true, '回転しています…');
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const oldW = W, oldH = H;
+    // 元写真と、今表示している結果の両方を90°回す
+    const rot = (src) => {
+      const rc = document.createElement('canvas');
+      rc.width = oldH; rc.height = oldW;
+      const rx = rc.getContext('2d');
+      rx.translate(oldH, 0); rx.rotate(Math.PI / 2);
+      rx.drawImage(src, 0, 0);
+      return rc;
+    };
+    const rotatedOut = rot(outCanvas);
+    origCanvas = rot(origCanvas);
+    W = oldH; H = oldW;
+    outCanvas.width = W; outCanvas.height = H;
+    ovCanvas.width = W; ovCanvas.height = H;
+    outCtx.drawImage(rotatedOut, 0, 0);
+    shapes = []; curPoly = []; activePoly = null; shapeDrag = null; frameResize = null; tapCandidate = null; protectMask = null;
+    drawOverlay();
+    outData = outCtx.getImageData(0, 0, W, H);
+    editBase = outCtx.getImageData(0, 0, W, H);
+    aiTone = null; $('contrastRow').style.display = 'none';
+    clearUndo(); resetManualLayer();
+  } finally {
+    loading(false);
+  }
+};
+// ---------- ✂️ 紙を切る（スキャナー式クロップ：床・机を切り落とす） ----------
+// AIにかける前に紙だけにする。四隅を自動推定→ドラッグで微調整→射影変換で長方形に起こす。
+let cropMode = false;   // クロップ編集中か
+let cropPts = null;     // 四隅 [{x,y}] 順=左上,右上,右下,左下（origCanvas座標）
+let cropDrag = null;    // ドラッグ中の頂点index（0..3）
+
+// 紙の四隅を推定：明るい画素の広がりの角（x±yの最大最小）で取る。傾いた紙でも角が出る。
+// 明るい紙が見つからなければ、画面を少し内側に入れた四角を初期値にする（後で手で動かす前提）。
+function detectQuad() {
+  const S = 320, sc = Math.min(1, S / Math.max(W, H));
+  const w = Math.max(16, Math.round(W * sc)), h = Math.max(16, Math.round(H * sc));
+  const tc = document.createElement('canvas'); tc.width = w; tc.height = h;
+  tc.getContext('2d').drawImage(origCanvas, 0, 0, w, h);
+  const d = tc.getContext('2d').getImageData(0, 0, w, h).data;
+  const g = new Uint8Array(w * h), hist = new Uint32Array(256);
+  for (let i = 0, j = 0; j < w * h; i += 4, j++) {
+    const v = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) | 0;
+    g[j] = v; hist[v]++;
+  }
+  // 大津の二値化しきい値（紙＝明るい側）
+  let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+  let sumB = 0, wB = 0, best = -1, thr = 140; const tot = w * h;
+  for (let t = 0; t < 256; t++) {
+    wB += hist[t]; if (!wB) continue; const wF = tot - wB; if (!wF) break;
+    sumB += t * hist[t];
+    const mB = sumB / wB, mF = (sum - sumB) / wF, bt = wB * wF * (mB - mF) * (mB - mF);
+    if (bt > best) { best = bt; thr = t; }
+  }
+  let tl = null, tr = null, br = null, bl = null, cnt = 0;
+  let sMin = Infinity, sMax = -Infinity, dMin = Infinity, dMax = -Infinity;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const j = y * w + x;
+      // 孤立した明点に釣られないよう、上下左右も明るい画素だけ角候補にする
+      if (g[j] <= thr || g[j - 1] <= thr || g[j + 1] <= thr || g[j - w] <= thr || g[j + w] <= thr) continue;
+      cnt++;
+      const s = x + y, df = x - y;
+      if (s < sMin) { sMin = s; tl = { x, y }; }
+      if (s > sMax) { sMax = s; br = { x, y }; }
+      if (df > dMax) { dMax = df; tr = { x, y }; }
+      if (df < dMin) { dMin = df; bl = { x, y }; }
+    }
+  }
+  const frac = cnt / (w * h), inv = 1 / sc;
+  if (!tl || frac < 0.12) {
+    const mx = W * 0.04, my = H * 0.04;
+    return { pts: [{ x: mx, y: my }, { x: W - mx, y: my }, { x: W - mx, y: H - my }, { x: mx, y: H - my }], frac: 1 };
+  }
+  return { pts: [tl, tr, br, bl].map(p => ({ x: p.x * inv, y: p.y * inv })), frac };
+}
+
+// 4点対応 dst(u,v)→src(x,y) の射影変換 H(3x3) をガウス消去で解く
+function solveHomography(src, dst) {
+  const n = 8, M = [];
+  for (let i = 0; i < 4; i++) {
+    const u = dst[i].x, v = dst[i].y, x = src[i].x, y = src[i].y;
+    M.push([u, v, 1, 0, 0, 0, -u * x, -v * x, x]);
+    M.push([0, 0, 0, u, v, 1, -u * y, -v * y, y]);
+  }
+  for (let c = 0; c < n; c++) {
+    let piv = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+    const tmp = M[c]; M[c] = M[piv]; M[piv] = tmp;
+    const pv = M[c][c] || 1e-9;
+    for (let k = c; k <= n; k++) M[c][k] /= pv;
+    for (let r = 0; r < n; r++) { if (r === c) continue; const f = M[r][c]; if (!f) continue; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return [M[0][8], M[1][8], M[2][8], M[3][8], M[4][8], M[5][8], M[6][8], M[7][8], 1];
+}
+
+// 四隅(quad)を長方形に起こした新しいキャンバスを返す（bilinear、紙の外は白）
+function warpCrop(quad) {
+  const q = quad, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const ow = Math.max(16, Math.round(Math.max(dist(q[2], q[3]), dist(q[1], q[0]))));
+  const oh = Math.max(16, Math.round(Math.max(dist(q[1], q[2]), dist(q[0], q[3]))));
+  const dst = [{ x: 0, y: 0 }, { x: ow - 1, y: 0 }, { x: ow - 1, y: oh - 1 }, { x: 0, y: oh - 1 }];
+  const H0 = solveHomography(q, dst);   // dst→src
+  const s = origCanvas.getContext('2d').getImageData(0, 0, W, H).data;
+  const out = new Uint8ClampedArray(ow * oh * 4);
+  for (let y = 0; y < oh; y++) {
+    for (let x = 0; x < ow; x++) {
+      const den = H0[6] * x + H0[7] * y + 1;
+      const sx = (H0[0] * x + H0[1] * y + H0[2]) / den, sy = (H0[3] * x + H0[4] * y + H0[5]) / den;
+      const o = (y * ow + x) * 4;
+      if (sx < 0 || sy < 0 || sx > W - 1 || sy > H - 1) { out[o] = out[o + 1] = out[o + 2] = out[o + 3] = 255; continue; }
+      const x0 = sx | 0, y0 = sy | 0, x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1);
+      const fx = sx - x0, fy = sy - y0;
+      const i00 = (y0 * W + x0) * 4, i10 = (y0 * W + x1) * 4, i01 = (y1 * W + x0) * 4, i11 = (y1 * W + x1) * 4;
+      for (let c = 0; c < 3; c++) {
+        const top = s[i00 + c] * (1 - fx) + s[i10 + c] * fx, bot = s[i01 + c] * (1 - fx) + s[i11 + c] * fx;
+        out[o + c] = top * (1 - fy) + bot * fy;
+      }
+      out[o + 3] = 255;
+    }
+  }
+  const cc = document.createElement('canvas'); cc.width = ow; cc.height = oh;
+  cc.getContext('2d').putImageData(new ImageData(out, ow, oh), 0, 0);
+  return cc;
+}
+
+function drawCropOverlay() {
+  ovCtx.clearRect(0, 0, ovCanvas.width, ovCanvas.height);
+  if (!cropPts) return;
+  // 切り落とす外側を暗く
+  ovCtx.save();
+  ovCtx.beginPath();
+  ovCtx.rect(0, 0, ovCanvas.width, ovCanvas.height);
+  ovCtx.moveTo(cropPts[0].x, cropPts[0].y);
+  for (let i = 1; i < 4; i++) ovCtx.lineTo(cropPts[i].x, cropPts[i].y);
+  ovCtx.closePath();
+  ovCtx.fillStyle = 'rgba(2,6,23,0.5)';
+  ovCtx.fill('evenodd');
+  ovCtx.restore();
+  // 枠と角の白丸
+  ovCtx.lineWidth = Math.max(3, W * 0.005);
+  ovCtx.strokeStyle = '#22d3ee';
+  ovCtx.beginPath(); ovCtx.moveTo(cropPts[0].x, cropPts[0].y);
+  for (let i = 1; i < 4; i++) ovCtx.lineTo(cropPts[i].x, cropPts[i].y);
+  ovCtx.closePath(); ovCtx.stroke();
+  const dot = Math.max(11, W * 0.022);
+  for (const p of cropPts) {
+    ovCtx.beginPath(); ovCtx.arc(p.x, p.y, dot, 0, Math.PI * 2);
+    ovCtx.fillStyle = '#ffffff'; ovCtx.fill();
+    ovCtx.lineWidth = Math.max(2, W * 0.004); ovCtx.strokeStyle = '#0891b2'; ovCtx.stroke();
+  }
+}
+
+function enterCrop() {
+  if (!origCanvas || cropMode) return;
+  const det = detectQuad();
+  cropPts = det.pts.map(p => ({ x: p.x, y: p.y }));
+  cropMode = true; cropDrag = null;
+  outCtx.drawImage(origCanvas, 0, 0);   // 元写真を下地に
+  drawCropOverlay();
+  $('cropRow').style.display = '';
+  $('protectRow').style.display = 'none';
+  $('contrastRow').style.display = 'none';
+  toast('白丸を紙の四隅に合わせて「✂️切り抜く」。床が無ければ「やめる」');
+}
+
+function exitCrop() {
+  cropMode = false; cropPts = null; cropDrag = null;
+  $('cropRow').style.display = 'none';
+  ovCtx.clearRect(0, 0, ovCanvas.width, ovCanvas.height);
+  if (outData) outCtx.putImageData(outData, 0, 0); else if (origCanvas) outCtx.drawImage(origCanvas, 0, 0);
+  drawOverlay();
+}
+
+function applyCrop() {
+  if (!cropMode || !cropPts) return;
+  loading(true, '紙を切り抜いています…');
+  setTimeout(() => {
+    try {
+      const cc = warpCrop(cropPts);
+      origCanvas = cc;
+      W = cc.width; H = cc.height;
+      outCanvas.width = W; outCanvas.height = H;
+      ovCanvas.width = W; ovCanvas.height = H;
+      outCtx.drawImage(origCanvas, 0, 0);
+      outData = outCtx.getImageData(0, 0, W, H);
+      editBase = outCtx.getImageData(0, 0, W, H);
+      aiTone = null; $('contrastRow').style.display = 'none';
+      shapes = []; curPoly = []; activePoly = null; shapeDrag = null; protectMask = null;
+      cropMode = false; cropPts = null; cropDrag = null;
+      $('cropRow').style.display = 'none';
+      clearUndo(); resetManualLayer();
+      drawOverlay();
+      zoom = 1; fitW = wrap.clientWidth - 16; applyZoom();
+      toast('切り抜きました。このまま「AIで消す」でOK');
+    } catch (e) {
+      console.error(e); toast('切り抜きに失敗しました');
+    } finally { loading(false); }
+  }, 30);
+}
+
+$('cropBtn').onclick = () => { if (!origCanvas) return; if (cropMode) exitCrop(); else enterCrop(); };
+$('cropAuto').onclick = () => { if (!cropMode) return; const det = detectQuad(); cropPts = det.pts.map(p => ({ x: p.x, y: p.y })); drawCropOverlay(); };
+$('cropCancel').onclick = exitCrop;
+$('cropApply').onclick = applyCrop;
+
+// 描きかけを取り消す（2本目の指が置かれたとき）
+function cancelStroke() {
+  if (!drawing) return;
+  drawing = false;
+  lastPt = null;
+  if (strokeBackup) {   // 手直しレイヤーをひと塗り前に戻して描き直す
+    ensureManualLayer();
+    manualCtx.putImageData(strokeBackup, 0, 0);
+    strokeBackup = null;
+    renderComposite();
+  }
+}
+outCanvas.addEventListener('pointerup', endStroke);
+outCanvas.addEventListener('pointercancel', endStroke);
+outCanvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// ---------- 2本指ピンチ（シームレス拡大縮小・移動）＋✋1本指パン ----------
+const touches = new Map();
+let pinch = null, panDrag = null;
+const box = $('canvasBox');
+
+wrap.addEventListener('pointerdown', e => {
+  if (cropMode) return;   // クロップ中は白丸ドラッグ優先（ピンチ・パン無効）
+  if (e.pointerType !== 'touch' || !origCanvas) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2) {
+    const [a, b] = [...touches.values()];
+    const d0 = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    // 多角形枠モードで枠をつまんでいたら、その枠を拡大縮小
+    if (mode === 'protect') {
+      tapCandidate = null;   // ピンチ開始：保留中のタップ頂点は取り消す
+      shapeDrag = null;
+      const target = polyAt(clientToCanvas(mx, my));   // 指の中心が枠の上のときだけ枠を拡大縮小
+      if (target) { activePoly = target; frameResize = { poly: target, d0, pts0: target.pts.map(q => ({ x: q.x, y: q.y })), c: polyCentroid(target.pts) }; return; }
+    }
+    cancelStroke();
+    shapeDrag = null; panDrag = null;
+    // 現在の見た目サイズを基準に、指の中心を原点にしてなめらかにスケール
+    const br = box.getBoundingClientRect();
+    pinch = { d0, z: zoom, fx: (mx - br.left) / br.width, fy: (my - br.top) / br.height, cx: mx, cy: my };
+    box.style.transformOrigin = (pinch.fx * 100) + '% ' + (pinch.fy * 100) + '%';
+  } else if (touches.size === 1 && mode === 'pan') {
+    panDrag = { x: e.clientX, y: e.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop };
+  }
+});
+
+wrap.addEventListener('pointermove', e => {
+  if (cropMode) return;
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const [a, b] = [...touches.values()];
+  if (frameResize && touches.size >= 2) {
+    e.preventDefault();
+    const mul = (Math.hypot(a.x - b.x, a.y - b.y) || 1) / frameResize.d0;
+    const c = frameResize.c;
+    frameResize.poly.pts = frameResize.pts0.map(q => ({ x: c.x + (q.x - c.x) * mul, y: c.y + (q.y - c.y) * mul }));
+    drawOverlay();
+  } else if (pinch && touches.size >= 2) {
+    e.preventDefault();
+    // ライブは transform だけ（リフローなしでヌルヌル）
+    pinch.live = Math.min(8, Math.max(1, (Math.hypot(a.x - b.x, a.y - b.y) || 1) / pinch.d0 * pinch.z));
+    box.style.transform = 'scale(' + (pinch.live / pinch.z) + ')';
+  } else if (panDrag && touches.size === 1 && mode === 'pan') {
+    wrap.scrollLeft = panDrag.sl - (e.clientX - panDrag.x);
+    wrap.scrollTop = panDrag.st - (e.clientY - panDrag.y);
+  }
+});
+
+function commitPinch() {
+  if (!pinch) return;
+  box.style.transform = ''; box.style.transformOrigin = '';
+  zoom = pinch.live || zoom; applyZoom();
+  // つまんだ点が画面の同じ場所に残るようスクロール補正
+  const nb = box.getBoundingClientRect();
+  wrap.scrollLeft += (nb.left + pinch.fx * nb.width) - pinch.cx;
+  wrap.scrollTop += (nb.top + pinch.fy * nb.height) - pinch.cy;
+  pinch = null;
+}
+
+function endTouch(e) {
+  if (cropMode) return;
+  if (!touches.has(e.pointerId)) return;
+  touches.delete(e.pointerId);
+  if (touches.size < 2) {
+    if (frameResize) { frameResize = null; rebuildProtect(); }
+    if (pinch) commitPinch();
+  }
+  if (touches.size === 1 && mode === 'pan') {
+    const [a] = [...touches.values()];
+    panDrag = { x: a.x, y: a.y, sl: wrap.scrollLeft, st: wrap.scrollTop };
+  } else if (!touches.size) {
+    panDrag = null;
+  }
+}
+wrap.addEventListener('pointerup', endTouch);
+wrap.addEventListener('pointercancel', endTouch);
+
+// ---------- 画像読み込み ----------
+async function openImage(file) {
+  loading(true);
+  try {
+    const img = await loadImg(file);
+    // 縮小して作業キャンバスへ（<img>経由なのでEXIFの向きはブラウザが処理）
+    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    W = Math.round(img.naturalWidth * scale);
+    H = Math.round(img.naturalHeight * scale);
+
+    origCanvas = document.createElement('canvas');
+    origCanvas.width = W; origCanvas.height = H;
+    origCanvas.getContext('2d').drawImage(img, 0, 0, W, H);
+
+    outCanvas.width = W; outCanvas.height = H;
+    ovCanvas.width = W; ovCanvas.height = H;
+    shapes = []; curPoly = []; shapeDrag = null; frameResize = null; activePoly = null; tapCandidate = null; protectMask = null;
+    drawOverlay();
+    zoom = 1; fitW = wrap.clientWidth - 16; applyZoom();
+
+    // 手動消しゴム用の重い前処理（グレー化・照明補正・枠検出など）は、
+    // 実際に「けす／もどす／枠」を使う時まで走らせない。読み込みを軽くしメモリ落ちを防ぐ。
+    outCtx.drawImage(origCanvas, 0, 0);   // 最初は元写真をそのまま表示
+    outData = outCtx.getImageData(0, 0, W, H);
+    editBase = outCtx.getImageData(0, 0, W, H);   // 手直しリセットの戻り先
+    aiTone = null; clearUndo(); resetManualLayer();
+    $('contrastRow').style.display = 'none';
+
+    $('home').style.display = 'none';
+    $('editor').style.display = 'flex';
+
+    // 床・机が写っていそうなら（紙が画面いっぱいでなければ）自動でクロップ画面へ。
+    // 紙が端まで＝すでに切り抜き済み（宿題スキャナー等）は触らない。
+    cropMode = false; cropPts = null; cropDrag = null; $('cropRow').style.display = 'none';
+    try {
+      const det = detectQuad(), q = det.pts;
+      const area = Math.abs((q[0].x * (q[1].y - q[3].y) + q[1].x * (q[2].y - q[0].y) +
+        q[2].x * (q[3].y - q[1].y) + q[3].x * (q[0].y - q[2].y)) / 2);
+      if (det.frac > 0.12 && area > 0.15 * W * H && area < 0.88 * W * H) enterCrop();
+    } catch (e) { console.error(e); }
+  } catch (err) {
+    toast('読み込みに失敗しました');
+    console.error(err);
+  } finally {
+    loading(false);
+  }
+}
+
+function loadImg(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image load error')); };
+    img.src = url;
+  });
+}
+
+// ---------- 前処理：グレー化 → 照明ムラ補正 → 各種マスク ----------
+function precompute() {
+  srcData = origCanvas.getContext('2d').getImageData(0, 0, W, H);
+  const d = srcData.data;
+  const gray = new Uint8ClampedArray(W * H);
+  colorMask = new Uint8Array(W * H);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    gray[p] = (r * 77 + g * 151 + b * 28) >> 8;
+    // 彩度の高い画素＝色ペン。黒印刷・鉛筆・紙は無彩色なので該当しない
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const chroma = mx - mn;
+    if (chroma > 28 && chroma * 5 > mx) colorMask[p] = 1;
+  }
+  // ペン先のにじみ・輪郭のグレー画素も消えるよう2px分ふくらませる
+  colorMask = dilate3(dilate3(colorMask, W, H), W, H);
+
+  // 背景（紙の明るさ）を縮小画像で推定：max膨張で文字を消してからぼかす
+  const sw = Math.max(1, Math.round(W / BG_SCALE));
+  const sh = Math.max(1, Math.round(H / BG_SCALE));
+  const small = new Uint8ClampedArray(sw * sh);
+  for (let y = 0; y < sh; y++) {
+    const sy = Math.min(H - 1, Math.round(y * H / sh));
+    for (let x = 0; x < sw; x++) {
+      const sx = Math.min(W - 1, Math.round(x * W / sw));
+      small[y * sw + x] = gray[sy * W + sx];
+    }
+  }
+  let bg = small;
+  for (let k = 0; k < 3; k++) bg = maxFilter3(bg, sw, sh);
+  const r = Math.max(2, Math.round(Math.min(sw, sh) / 12));
+  bg = boxBlur(bg, sw, sh, r);
+  bg = boxBlur(bg, sw, sh, r);
+
+  // 補正：gray / 背景 で紙を白基準に揃える
+  normGray = new Uint8ClampedArray(W * H);
+  for (let y = 0; y < H; y++) {
+    const by = Math.min(sh - 1, (y * sh / H) | 0);
+    for (let x = 0; x < W; x++) {
+      const b = bg[by * sw + Math.min(sw - 1, (x * sw / W) | 0)] || 1;
+      normGray[y * W + x] = Math.min(255, (gray[y * W + x] * 250 / b) | 0);
+    }
+  }
+
+  // 紙以外（うすい印刷も含む）のマスク
+  looseMask = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    looseMask[i] = (normGray[i] < LOOSE_T || colorMask[i]) ? 1 : 0;
+  }
+
+  // 枠・表・罫線＝長くつながった横／縦の直線を検出
+  lineMask = detectLines(looseMask, colorMask, W, H);
+}
+
+// 横・縦に長くつながる画素（枠線）を検出する
+// 無彩色（グレー・黒）の線は短めでも保護、色付きは印刷の赤枠のような
+// かなり長い直線だけ保護（丸つけの赤丸の側面を誤検出しないため）
+function detectLines(loose, color, w, h) {
+  const out = new Uint8Array(w * h);
+  const L = Math.max(28, Math.round(Math.min(w, h) / 30));
+  const Lc = Math.max(150, Math.round(Math.min(w, h) / 6));
+  const flush = (setFn, start, run, colored) => {
+    const need = colored * 4 > run ? Lc : L;
+    if (run >= need) for (let k = start; k < start + run; k++) setFn(k);
+  };
+  // 横方向の連続
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let run = 0, colored = 0;
+    for (let x = 0; x <= w; x++) {
+      if (x < w && loose[row + x]) { run++; colored += color[row + x]; continue; }
+      flush(k => out[row + k] = 1, x - run, run, colored);
+      run = 0; colored = 0;
+    }
+  }
+  // 縦方向の連続
+  for (let x = 0; x < w; x++) {
+    let run = 0, colored = 0;
+    for (let y = 0; y <= h; y++) {
+      if (y < h && loose[y * w + x]) { run++; colored += color[y * w + x]; continue; }
+      flush(k => out[k * w + x] = 1, y - run, run, colored);
+      run = 0; colored = 0;
+    }
+  }
+  // 輪郭のかすれも守るため1px分ふくらませる
+  return dilate3(out, w, h);
+}
+
+// もどすブラシの絵の具：うすい印刷まで含めて残した状態を描いておく
+function buildRestore() {
+  if (!normGray) return;
+  if (!restoreCanvas) {
+    restoreCanvas = document.createElement('canvas');
+    restoreCanvas.width = W; restoreCanvas.height = H;
+  }
+  const crisp = $('crispChip').classList.contains('on');
+  const ctx = restoreCanvas.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  const d = img.data, s = srcData.data;
+  for (let i = 0, p = 0; i < W * H; i++, p += 4) {
+    if (!looseMask[i]) {
+      d[p] = d[p + 1] = d[p + 2] = 255;
+    } else if (colorMask[i]) {
+      d[p] = s[p]; d[p + 1] = s[p + 1]; d[p + 2] = s[p + 2]; // 色付き印刷は色を残す
+    } else {
+      const v = crisp ? (normGray[i] < 128 ? 0 : Math.min(180, normGray[i])) : Math.min(200, normGray[i]);
+      d[p] = d[p + 1] = d[p + 2] = v;
+    }
+    d[p + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function dilate3(m, w, h) {
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - 1), y1 = Math.min(h - 1, y + 1);
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (m[i]) { out[i] = 1; continue; }
+      let hit = 0;
+      for (let yy = y0; yy <= y1 && !hit; yy++) {
+        const row = yy * w;
+        const x0 = Math.max(0, x - 1), x1 = Math.min(w - 1, x + 1);
+        for (let xx = x0; xx <= x1; xx++) if (m[row + xx]) { hit = 1; break; }
+      }
+      out[i] = hit;
+    }
+  }
+  return out;
+}
+
+function maxFilter3(a, w, h) {
+  const out = new Uint8ClampedArray(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - 1), y1 = Math.min(h - 1, y + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - 1), x1 = Math.min(w - 1, x + 1);
+      let m = 0;
+      for (let yy = y0; yy <= y1; yy++)
+        for (let xx = x0; xx <= x1; xx++)
+          if (a[yy * w + xx] > m) m = a[yy * w + xx];
+      out[y * w + x] = m;
+    }
+  }
+  return out;
+}
+
+function boxBlur(a, w, h, r) {
+  const tmp = new Float32Array(w * h);
+  const out = new Uint8ClampedArray(w * h);
+  // 横方向
+  for (let y = 0; y < h; y++) {
+    let sum = 0;
+    const row = y * w;
+    for (let x = -r; x <= r; x++) sum += a[row + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = sum / (2 * r + 1);
+      sum += a[row + Math.min(w - 1, x + r + 1)] - a[row + Math.max(0, x - r)];
+    }
+  }
+  // 縦方向
+  for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let y = -r; y <= r; y++) sum += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = sum / (2 * r + 1);
+      sum += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+    }
+  }
+  return out;
+}
+
+// ---------- しきい値処理 → 描画 ----------
+function queueRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; render(); });
+}
+
+function render() {
+  if (!normGray) return;   // しきい値消しゴムは廃止。この関数は呼ばれない
+  // スライダー右（強）ほどしきい値を下げて多く消す
+  const s = +$('strength').value;              // 0..100
+  const T = Math.round(160 - s * 1.2);         // 160(弱)〜40(強)
+  const crisp = $('crispChip').classList.contains('on');
+  const despeckle = $('despeckleChip').classList.contains('on');
+  const colorErase = $('colorChip').classList.contains('on');
+  const lineProtect = $('lineChip').classList.contains('on');
+  const n = W * H;
+
+  // 残す画素のマスク（色ペンONなら彩度の高い画素は暗くても消す）
+  let mask = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    mask[i] = (normGray[i] < T && !(colorErase && colorMask[i])) ? 1 : 0;
+  }
+
+  if (despeckle) mask = removeSpecks(mask, W, H);
+
+  // 枠・表・罫線は消し具合に関係なく残す
+  if (lineProtect) {
+    for (let i = 0; i < n; i++) if (lineMask[i]) mask[i] = 1;
+  }
+
+  // 手直しレイヤーを最優先で反映
+  for (let i = 0; i < n; i++) {
+    if (manual[i] === 1) mask[i] = 0;
+    else if (manual[i] === 2) mask[i] = looseMask[i];
+  }
+
+  // 多角形枠の内側は元画像のまま守る（消しゴム・自動消去より優先）
+  if (protectMask) for (let i = 0; i < n; i++) if (protectMask[i]) mask[i] = 1;
+
+  if (!outData) outData = outCtx.createImageData(W, H);
+  const d = outData.data, sd = srcData.data;
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    if (protectMask && protectMask[i]) {
+      d[p] = sd[p]; d[p + 1] = sd[p + 1]; d[p + 2] = sd[p + 2]; d[p + 3] = 255;
+      continue;
+    }
+    if (!mask[i]) {
+      d[p] = d[p + 1] = d[p + 2] = 255;
+    } else if (colorMask[i]) {
+      // 残した色付き部分（枠・見出しなど）は元の色のまま
+      d[p] = sd[p]; d[p + 1] = sd[p + 1]; d[p + 2] = sd[p + 2];
+    } else if (crisp) {
+      const v = normGray[i] < 128 ? 0 : Math.min(180, normGray[i]);
+      d[p] = d[p + 1] = d[p + 2] = v;
+    } else {
+      const v = Math.min(200, normGray[i]);
+      d[p] = d[p + 1] = d[p + 2] = v;
+    }
+    d[p + 3] = 255;
+  }
+  outCtx.putImageData(outData, 0, 0);
+}
+
+// 孤立した点（近傍に仲間が1つ以下）を2回のパスで除去
+function removeSpecks(mask, w, h) {
+  let m = mask;
+  for (let pass = 0; pass < 2; pass++) {
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - 1), y1 = Math.min(h - 1, y + 1);
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (!m[i]) continue;
+        let cnt = -1; // 自分の分を引く
+        for (let yy = y0; yy <= y1; yy++) {
+          const row = yy * w;
+          const x0 = Math.max(0, x - 1), x1 = Math.min(w - 1, x + 1);
+          for (let xx = x0; xx <= x1; xx++) cnt += m[row + xx];
+        }
+        if (cnt >= 2) out[i] = 1;
+      }
+    }
+    m = out;
+  }
+  return m;
+}
+
+// ---------- 保存・共有 ----------
+async function saveImage() {
+  if (!outData) return;
+  showOrig(false);
+  const blob = await new Promise(r => outCanvas.toBlob(r, 'image/png'));
+  if (!blob) { toast('保存に失敗しました'); return; }
+  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const file = new File([blob], `print_${stamp}.png`, { type: 'image/png' });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      toast('共有しました');
+    } catch (e) {
+      if (e.name !== 'AbortError') toast('共有をキャンセルしました');
+    }
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('ダウンロードしました');
+  }
+}
+
+// ---------- プリント管理へ保管（IndexedDB） ----------
+const NO_TYPES = ['マスター', '最レ', '季節講習'];   // No.を付ける種類（それ以外は月）
+(() => {
+  const sel = $('kpNo');
+  for (let i = 1; i <= 50; i++) {
+    const o = document.createElement('option');
+    o.value = 'No.' + i; o.textContent = 'No.' + i;
+    sel.appendChild(o);
+  }
+  const ms = $('kpMonth');
+  for (let m = 1; m <= 12; m++) {
+    const o = document.createElement('option');
+    o.value = m + '月'; o.textContent = m + '月';
+    ms.appendChild(o);
+  }
+})();
+function updateKpCond() {
+  const isNo = NO_TYPES.includes($('kpType').value);
+  $('kpNoWrap').style.display = isNo ? '' : 'none';
+  $('kpMonthWrap').style.display = isNo ? 'none' : '';
+}
+$('kpType').onchange = updateKpCond;
+
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('okan_prints', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('prints', { keyPath: 'id' });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+$('keepBtn').onclick = () => {
+  if (!outData) { toast('先にプリントを撮ってください'); return; }
+  updateKpCond();
+  $('keepModal').classList.add('open');
+};
+$('kpCancel').onclick = () => $('keepModal').classList.remove('open');
+$('keepModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+});
+
+$('kpSave').onclick = async () => {
+  try {
+    showOrig(false);
+    const blob = await new Promise(r => outCanvas.toBlob(r, 'image/png'));
+    // 一覧用サムネイル（長辺360px・JPEG）
+    const tc = document.createElement('canvas');
+    const ts = 360 / Math.max(W, H);
+    tc.width = Math.round(W * ts); tc.height = Math.round(H * ts);
+    tc.getContext('2d').drawImage(outCanvas, 0, 0, tc.width, tc.height);
+    const thumb = await new Promise(r => tc.toBlob(r, 'image/jpeg', 0.8));
+
+    const isNo = NO_TYPES.includes($('kpType').value);
+    const rec = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      grade: $('kpGrade').value,
+      subject: $('kpSubject').value,
+      type: $('kpType').value,
+      no: isNo ? $('kpNo').value : '',
+      month: isNo ? '' : $('kpMonth').value,
+      date: new Date().toISOString().slice(0, 10),
+      blob, thumb
+    };
+    const db = await idbOpen();
+    await new Promise((res, rej) => {
+      const t = db.transaction('prints', 'readwrite');
+      t.objectStore('prints').put(rec);
+      t.oncomplete = res; t.onerror = () => rej(t.error);
+    });
+    $('keepModal').classList.remove('open');
+    toast('保管しました（プリント管理で見られます）');
+  } catch (e) {
+    console.error(e);
+    toast('保管に失敗しました');
+  }
+};
+
+// ---------- Service Worker ----------
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+// 端末にデータを保持するようOSへ依頼（容量整理時の自動削除を防ぐ）
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+</script>
+</body>
+</html>
